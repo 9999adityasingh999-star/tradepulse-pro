@@ -1,0 +1,1937 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TradePulse Pro — TradingView-Grade Free Charting &amp; BankNifty Options Archive</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden;
+      background-color: #131722; color: #d1d4dc;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      user-select: none;
+    }
+    .font-mono-num { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #131722; }
+    ::-webkit-scrollbar-thumb { background: #2a2e39; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #434651; }
+
+    .tv-panel { background: #131722; border-color: #2a2e39; }
+    .tv-btn-active { background: rgba(41, 98, 255, 0.24) !important; color: #5b9cf6 !important; border-color: rgba(41, 98, 255, 0.45) !important; }
+    .itm-call-row { background: rgba(242, 54, 69, 0.09); }
+    .itm-put-row { background: rgba(242, 54, 69, 0.09); }
+    .opt-cell:hover { background: rgba(41, 98, 255, 0.24) !important; cursor: pointer; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .toast-enter { animation: slideUp 0.2s ease-out; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .pulse-dot { animation: pulseGlow 1.8s infinite; }
+    @keyframes pulseGlow { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.85); } }
+
+    .tv-flyout {
+      position: fixed;
+      left: 48px;
+      background: #1e222d;
+      border: 1px solid #363a45;
+      border-radius: 8px;
+      padding: 5px;
+      min-width: 195px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      z-index: 60;
+    }
+    .tool-group-wrap { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; }
+    .tool-caret {
+      position: absolute; right: 2px; bottom: 2px; width: 0; height: 0;
+      border-left: 4px solid transparent; border-bottom: 4px solid #787b86;
+      pointer-events: none;
+    }
+    .wl-row-active {
+      border: 1px solid rgba(255, 255, 255, 0.55) !important;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.04) !important;
+    }
+    .flag-ribbon {
+      width: 7px; height: 12px; clip-path: polygon(0 0, 100% 0, 72% 50%, 100% 100%, 0 100%);
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen bg-[#131722] text-[#d1d4dc]">
+
+  <!-- TOP TRADINGVIEW HEADER -->
+  <header class="h-10 shrink-0 tv-panel border-b flex items-center justify-between px-2 gap-1 z-30">
+    <div class="flex items-center gap-1 min-w-0 overflow-x-auto no-scrollbar">
+      <button id="btn-auth" class="flex items-center gap-1.5 px-1.5 py-1 rounded hover:bg-[#1e222d] transition shrink-0" title="Sign in with Gmail">
+        <div id="user-avatar" class="w-6 h-6 rounded-full bg-gradient-to-br from-[#089981] to-[#2962ff] flex items-center justify-center text-[11px] font-bold text-white">G</div>
+        <span id="user-label" class="hidden xl:inline text-xs font-medium text-[#d1d4dc] max-w-[80px] truncate">Sign in</span>
+      </button>
+
+      <div class="w-px h-5 bg-[#2a2e39] mx-0.5 shrink-0"></div>
+
+      <button id="btn-symbol-search" class="flex items-center gap-1.5 px-2 py-1 rounded hover:bg-[#1e222d] transition shrink-0">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-[#787b86]"></i>
+        <span id="top-symbol-name" class="text-xs sm:text-sm font-bold text-white tracking-wide">BANKNIFTY</span>
+        <span id="top-symbol-badge" class="text-[9px] px-1.5 py-0.5 rounded bg-[#2962ff]/20 text-[#5b9cf6] font-semibold">NSE</span>
+      </button>
+
+      <div class="w-px h-5 bg-[#2a2e39] mx-0.5 shrink-0"></div>
+
+      <div id="timeframe-bar" class="flex items-center gap-0.5 shrink-0">
+        <button data-tf="1m" class="tf-btn px-1.5 py-1 text-xs rounded hover:bg-[#1e222d] text-[#9598a1]">1m</button>
+        <button data-tf="5m" class="tf-btn px-1.5 py-1 text-xs rounded hover:bg-[#1e222d] text-[#9598a1]">5m</button>
+        <button data-tf="15m" class="tf-btn px-1.5 py-1 text-xs rounded hover:bg-[#1e222d] text-[#9598a1]">15m</button>
+        <button data-tf="1h" class="tf-btn px-1.5 py-1 text-xs rounded hover:bg-[#1e222d] text-[#9598a1]">1h</button>
+        <button data-tf="4h" class="tf-btn px-1.5 py-1 text-xs rounded hover:bg-[#1e222d] text-[#9598a1] hidden md:inline-block">4h</button>
+        <button data-tf="1D" class="tf-btn px-1.5 py-1 text-xs rounded tv-btn-active font-semibold">D</button>
+        <button data-tf="1W" class="tf-btn px-1.5 py-1 text-xs rounded hover:bg-[#1e222d] text-[#9598a1] hidden lg:inline-block">W</button>
+      </div>
+
+      <div class="w-px h-5 bg-[#2a2e39] mx-0.5 shrink-0"></div>
+
+      <select id="select-chart-type" class="bg-[#131722] text-xs text-[#d1d4dc] hover:bg-[#1e222d] px-1.5 py-1 rounded border border-transparent hover:border-[#2a2e39] outline-none cursor-pointer shrink-0" title="Chart Style">
+        <option value="candles">Candles</option>
+        <option value="hollow">Hollow</option>
+        <option value="heikin">Heikin Ashi</option>
+        <option value="line">Line</option>
+        <option value="area">Area</option>
+      </select>
+
+      <div class="w-px h-5 bg-[#2a2e39] mx-0.5 shrink-0"></div>
+
+      <button id="btn-indicators" class="flex items-center gap-1 px-2 py-1 rounded hover:bg-[#1e222d] text-xs font-medium text-[#d1d4dc] transition shrink-0">
+        <i data-lucide="activity" class="w-3.5 h-3.5 text-[#5b9cf6]"></i>
+        <span>Indicators</span>
+        <span id="indicator-count-badge" class="text-[10px] px-1.5 rounded-full bg-[#2962ff]/25 text-[#5b9cf6] font-mono-num">3</span>
+      </button>
+
+      <button id="btn-options-chain" class="flex items-center gap-1 px-2 py-1 rounded bg-[#2962ff]/15 hover:bg-[#2962ff]/25 border border-[#2962ff]/40 text-xs font-semibold text-[#70a5ff] transition shrink-0">
+        <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+        <span>Options 500pt</span>
+      </button>
+
+      <button id="btn-replay" class="hidden sm:flex items-center gap-1 px-2 py-1 rounded hover:bg-[#1e222d] text-xs text-[#9598a1] hover:text-white transition shrink-0" title="Bar Replay">
+        <i data-lucide="rewind" class="w-3.5 h-3.5"></i>
+        <span class="hidden lg:inline">Replay</span>
+      </button>
+
+      <button id="btn-split-view" class="hidden md:flex items-center gap-1 px-2 py-1 rounded hover:bg-[#1e222d] text-xs text-[#9598a1] hover:text-white transition shrink-0" title="Free Split-Screen Dual Chart">
+        <i data-lucide="columns-2" class="w-3.5 h-3.5"></i>
+        <span class="hidden xl:inline">Split</span>
+      </button>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btn-paper-pnl" class="hidden lg:flex items-center gap-1.5 px-2 py-1 rounded bg-[#1e222d] border border-[#2a2e39] text-[11px] font-mono-num hover:border-[#434651] transition" title="Click to reset paper P&L">
+        <span class="text-[#787b86]">P&amp;L</span>
+        <span id="paper-pnl-val" class="font-semibold text-[#d1d4dc]">₹0.00</span>
+      </button>
+
+      <button id="btn-live-toggle" class="flex items-center gap-1.5 px-2 py-1 rounded bg-[#089981]/15 border border-[#089981]/40 text-[11px] font-medium text-[#26a69a] hover:bg-[#089981]/25 transition" title="Toggle Live Market Updates">
+        <span id="live-dot" class="w-2 h-2 rounded-full bg-[#089981] pulse-dot"></span>
+        <span id="live-label" class="hidden sm:inline">LIVE</span>
+      </button>
+
+      <button id="btn-import-csv" class="hidden sm:flex items-center gap-1 px-2 py-1 rounded hover:bg-[#1e222d] text-xs text-[#9598a1] hover:text-white transition" title="Import Historical CSV Candles">
+        <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+        <span class="hidden xl:inline">CSV</span>
+      </button>
+      <input id="csv-file-input" type="file" accept=".csv" class="hidden" />
+
+      <button id="btn-toggle-sidebar" class="p-1.5 rounded hover:bg-[#1e222d] text-[#9598a1] hover:text-white transition" title="Toggle Right Sidebar">
+        <i data-lucide="panel-right" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex min-h-0 overflow-hidden relative">
+
+    <!-- EXACT TRADINGVIEW LEFT DRAWING SIDEBAR WITH SUB-TOOL FLYOUTS -->
+    <aside id="left-toolbar" class="w-11 shrink-0 bg-[#0f1218] border-r border-[#2a2e39] flex flex-col items-center py-1.5 gap-1 z-30 overflow-y-auto no-scrollbar">
+      <!-- 1. Crosshair / Cursor -->
+      <div class="tool-group-wrap">
+        <button data-group="cursor" data-tool="crosshair" class="tool-btn w-8 h-8 rounded flex items-center justify-center tv-btn-active border border-transparent" title="Cursor Tools (Click arrow for submenu)">
+          <i data-lucide="crosshair" class="w-4 h-4"></i>
+        </button>
+        <span class="tool-caret"></span>
+      </div>
+
+      <!-- 2. Trend Line Group (Trendline, Ray, H-Line, V-Line, Channel) -->
+      <div class="tool-group-wrap">
+        <button data-group="lines" data-tool="trendline" class="tool-btn w-8 h-8 rounded flex items-center justify-center hover:bg-[#1e222d] text-[#9598a1] border border-transparent" title="Trend Line Tools (Click for submenu)">
+          <i data-lucide="trending-up" class="w-4 h-4"></i>
+        </button>
+        <span class="tool-caret"></span>
+      </div>
+
+      <!-- 3. Fib & Pitchfork Group -->
+      <div class="tool-group-wrap">
+        <button data-group="fibs" data-tool="fib" class="tool-btn w-8 h-8 rounded flex items-center justify-center hover:bg-[#1e222d] text-[#9598a1] border border-transparent" title="Fib &amp; Retracement Tools">
+          <i data-lucide="align-justify" class="w-4 h-4"></i>
+        </button>
+        <span class="tool-caret"></span>
+      </div>
+
+      <!-- 4. Projection / Long & Short Risk-Reward Tool -->
+      <div class="tool-group-wrap">
+        <button data-group="positions" data-tool="longpos" class="tool-btn w-8 h-8 rounded flex items-center justify-center hover:bg-[#1e222d] text-[#9598a1] border border-transparent" title="Long / Short Position &amp; Risk/Reward Tools">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+        </button>
+        <span class="tool-caret"></span>
+      </div>
+
+      <!-- 5. Brush & Geometric Shapes Group -->
+      <div class="tool-group-wrap">
+        <button data-group="shapes" data-tool="brush" class="tool-btn w-8 h-8 rounded flex items-center justify-center hover:bg-[#1e222d] text-[#9598a1] border border-transparent" title="Brush, Highlighter &amp; Shapes">
+          <i data-lucide="paintbrush" class="w-4 h-4"></i>
+        </button>
+        <span class="tool-caret"></span>
+      </div>
+
+      <!-- 6. Text & Callout Group -->
+      <div class="tool-group-wrap">
+        <button data-group="text" data-tool="text" class="tool-btn w-8 h-8 rounded flex items-center justify-center hover:bg-[#1e222d] text-[#9598a1] border border-transparent" title="Text, Callout &amp; Price Label">
+          <i data-lucide="type" class="w-4 h-4"></i>
+        </button>
+        <span class="tool-caret"></span>
+      </div>
+
+      <div class="w-6 h-px bg-[#2a2e39] my-0.5"></div>
+
+      <!-- 7. Measure Ruler -->
+      <button data-tool="measure" class="tool-btn w-8 h-8 rounded flex items-center justify-center hover:bg-[#1e222d] text-[#9598a1] border border-transparent" title="Measure Price &amp; Bars">
+        <i data-lucide="ruler" class="w-4 h-4"></i>
+      </button>
+
+      <!-- 8. Zoom-In Box Tool -->
+      <button data-tool="zoombox" class="tool-btn w-8 h-8 rounded flex items-center justify-center hover:bg-[#1e222d] text-[#9598a1] border border-transparent" title="Zoom In Box (Drag area to zoom)">
+        <i data-lucide="zoom-in" class="w-4 h-4"></i>
+      </button>
+
+      <div class="w-6 h-px bg-[#2a2e39] my-0.5"></div>
+
+      <!-- 9. Magnet Mode -->
+      <button id="btn-magnet" class="w-8 h-8 rounded flex items-center justify-center hover:bg-[#1e222d] text-[#9598a1] border border-transparent" title="Magnet Mode (Snap to Candle OHLC)">
+        <i data-lucide="magnet" class="w-4 h-4"></i>
+      </button>
+
+      <!-- 10. Stay in Drawing Mode -->
+      <button id="btn-stay-draw" class="w-8 h-8 rounded flex items-center justify-center hover:bg-[#1e222d] text-[#9598a1] border border-transparent" title="Stay in Drawing Mode (Draw multiple continuously)">
+        <i data-lucide="pen-tool" class="w-4 h-4"></i>
+      </button>
+
+      <!-- 11. Lock All Drawings -->
+      <button id="btn-lock-drawings" class="w-8 h-8 rounded flex items-center justify-center hover:bg-[#1e222d] text-[#9598a1] border border-transparent" title="Lock All Drawings">
+        <i data-lucide="lock" class="w-4 h-4"></i>
+      </button>
+
+      <!-- 12. Hide All Drawings -->
+      <button id="btn-hide-drawings" class="w-8 h-8 rounded flex items-center justify-center hover:bg-[#1e222d] text-[#9598a1] border border-transparent" title="Hide / Show All Drawings">
+        <i data-lucide="eye" class="w-4 h-4"></i>
+      </button>
+
+      <!-- Drawing Color Swatch -->
+      <button id="btn-draw-color" class="w-5 h-5 my-0.5 rounded-full border-2 border-[#434651] hover:scale-110 transition" style="background:#f23645" title="Cycle Drawing Color"></button>
+
+      <!-- Undo & Delete -->
+      <button id="btn-undo-draw" class="w-8 h-8 rounded flex items-center justify-center hover:bg-[#1e222d] text-[#9598a1] hover:text-white" title="Undo Last Drawing">
+        <i data-lucide="undo-2" class="w-4 h-4"></i>
+      </button>
+
+      <button id="btn-clear-draw" class="w-8 h-8 rounded flex items-center justify-center hover:bg-[#f23645]/20 text-[#9598a1] hover:text-[#f23645] relative" title="Remove All Drawings">
+        <i data-lucide="trash-2" class="w-4 h-4"></i>
+        <span id="draw-count-badge" class="hidden absolute -top-0.5 -right-0.5 text-[9px] px-1 rounded-full bg-[#2962ff] text-white font-mono-num">0</span>
+      </button>
+
+      <!-- Bottom Favorites Floating Bar Toggle (Star) -->
+      <div class="mt-auto pt-1">
+        <button id="btn-fav-bar" class="w-8 h-8 rounded bg-white text-gray-900 flex items-center justify-center hover:bg-gray-200 transition shadow" title="Toggle Favorites Quick Drawing Bar">
+          <i data-lucide="star" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- DYNAMIC FLYOUT SUBMENU FOR LEFT DRAWING SIDEBAR -->
+    <div id="tool-flyout" class="tv-flyout hidden"></div>
+
+    <!-- CENTER CHART WORKSPACE -->
+    <main class="flex-1 flex flex-col min-w-0 min-h-0 relative bg-[#131722]">
+
+      <!-- Floating TradingView Favorites Bar (Toggleable via Bottom-Left Star) -->
+      <div id="fav-toolbar" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-20 bg-[#1e222d]/95 border border-[#363a45] rounded-lg px-2 py-1 flex items-center gap-1 shadow-xl">
+        <span class="text-[10px] text-[#787b86] mr-1 font-semibold">FAV</span>
+        <button data-fav-tool="trendline" class="fav-tbtn p-1 rounded hover:bg-[#2a2e39] text-[#d1d4dc]" title="Trendline"><i data-lucide="trending-up" class="w-3.5 h-3.5"></i></button>
+        <button data-fav-tool="hline" class="fav-tbtn p-1 rounded hover:bg-[#2a2e39] text-[#d1d4dc]" title="Horizontal Line"><i data-lucide="minus" class="w-3.5 h-3.5"></i></button>
+        <button data-fav-tool="fib" class="fav-tbtn p-1 rounded hover:bg-[#2a2e39] text-[#d1d4dc]" title="Fibonacci"><i data-lucide="align-justify" class="w-3.5 h-3.5"></i></button>
+        <button data-fav-tool="longpos" class="fav-tbtn p-1 rounded hover:bg-[#2a2e39] text-[#089981]" title="Long Position R:R"><i data-lucide="arrow-up-circle" class="w-3.5 h-3.5"></i></button>
+        <button data-fav-tool="shortpos" class="fav-tbtn p-1 rounded hover:bg-[#2a2e39] text-[#f23645]" title="Short Position R:R"><i data-lucide="arrow-down-circle" class="w-3.5 h-3.5"></i></button>
+        <button data-fav-tool="rect" class="fav-tbtn p-1 rounded hover:bg-[#2a2e39] text-[#d1d4dc]" title="Zone Box"><i data-lucide="square" class="w-3.5 h-3.5"></i></button>
+        <button data-fav-tool="brush" class="fav-tbtn p-1 rounded hover:bg-[#2a2e39] text-[#d1d4dc]" title="Brush"><i data-lucide="paintbrush" class="w-3.5 h-3.5"></i></button>
+      </div>
+
+      <div id="charts-grid" class="flex-1 flex min-h-0 min-w-0 relative">
+        <!-- PRIMARY CHART PANE -->
+        <div id="primary-pane" class="flex-1 relative min-w-0 min-h-0 overflow-hidden">
+          <div id="chart-legend" class="absolute top-2 left-3 z-10 pointer-events-none flex flex-col gap-1 max-w-[calc(100%-88px)]">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+              <span id="legend-title" class="font-bold text-white text-[13px]">Nifty Bank Index</span>
+              <span id="legend-tf-exch" class="text-[#787b86]">1D · NSE</span>
+              <span id="legend-feed-tag" class="text-[10px] px-1.5 py-0.5 rounded bg-[#f59e0b]/20 text-[#f59e0b] font-semibold">Demo Mode</span>
+              <div id="legend-ohlc" class="flex items-center gap-1.5 font-mono-num text-[11px]"></div>
+            </div>
+
+            <div class="flex items-center gap-1.5 pointer-events-auto">
+              <button id="btn-paper-sell" class="px-2 py-0.5 rounded border border-[#f23645]/70 bg-[#131722]/90 hover:bg-[#f23645]/20 text-left transition">
+                <div id="sell-btn-price" class="text-[11px] font-mono-num font-bold text-[#f23645] leading-tight">64,118.75</div>
+                <div class="text-[8px] font-semibold text-[#f23645] tracking-wider uppercase leading-none">SELL</div>
+              </button>
+              <span class="text-[10px] font-mono-num text-[#787b86]">0.00</span>
+              <button id="btn-paper-buy" class="px-2 py-0.5 rounded border border-[#2962ff]/70 bg-[#131722]/90 hover:bg-[#2962ff]/20 text-left transition">
+                <div id="buy-btn-price" class="text-[11px] font-mono-num font-bold text-[#5b9cf6] leading-tight">64,118.75</div>
+                <div class="text-[8px] font-semibold text-[#5b9cf6] tracking-wider uppercase leading-none">BUY</div>
+              </button>
+              <span id="paper-pos-badge" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-[#2962ff]/20 text-[#70a5ff] font-mono-num font-semibold"></span>
+            </div>
+
+            <div class="flex items-start gap-1 pointer-events-auto">
+              <button id="btn-toggle-ind-legend" class="w-5 h-5 mt-0.5 rounded bg-[#181b24]/90 border border-[#2a2e39] hover:border-[#434651] text-[#9598a1] hover:text-white flex items-center justify-center shrink-0 transition" title="Hide / Show Indicator Labels">
+                <i id="ind-toggle-icon" data-lucide="chevron-up" class="w-3 h-3"></i>
+              </button>
+              <div id="active-indicators-strip" class="flex flex-wrap items-center gap-1"></div>
+            </div>
+          </div>
+
+          <!-- Replay Bar -->
+          <div id="replay-bar" class="hidden absolute top-2 right-20 z-20 bg-[#1e222d]/95 border border-[#2a2e39] rounded-lg px-2.5 py-1 flex items-center gap-2 shadow-xl">
+            <span class="text-[11px] font-semibold text-[#5b9cf6] flex items-center gap-1"><i data-lucide="rewind" class="w-3.5 h-3.5"></i> Replay</span>
+            <button id="btn-replay-play" class="p-1 rounded hover:bg-[#2a2e39] text-white"><i data-lucide="play" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-replay-step" class="p-1 rounded hover:bg-[#2a2e39] text-white"><i data-lucide="skip-forward" class="w-3.5 h-3.5"></i></button>
+            <select id="replay-speed" class="bg-[#131722] text-[11px] text-[#d1d4dc] px-1.5 py-0.5 rounded border border-[#2a2e39]">
+              <option value="800">1x</option><option value="350" selected>2x</option><option value="120">5x</option>
+            </select>
+            <button id="btn-replay-exit" class="text-[11px] px-1.5 py-0.5 rounded bg-[#f23645]/20 text-[#f23645]">Exit</button>
+          </div>
+
+          <div id="draw-hint" class="hidden absolute bottom-12 left-1/2 -translate-x-1/2 z-20 bg-[#2962ff] text-white text-xs font-medium px-3 py-1 rounded-full shadow-lg pointer-events-none"></div>
+
+          <!-- Floating Brush / Drawing Style Bar (Colors + Line Thickness) -->
+          <div id="brush-style-bar" class="hidden absolute top-14 left-1/2 -translate-x-1/2 z-20 bg-[#1e222d]/95 border border-[#363a45] rounded-lg px-2.5 py-1.5 flex items-center gap-2 shadow-xl">
+            <span class="text-[10px] text-[#9598a1] font-semibold uppercase">Brush</span>
+            <div class="flex items-center gap-1">
+              <button data-bcol="#f23645" class="bcol-btn w-4 h-4 rounded-full bg-[#f23645] border border-white/40"></button>
+              <button data-bcol="#089981" class="bcol-btn w-4 h-4 rounded-full bg-[#089981] border border-white/40"></button>
+              <button data-bcol="#2962ff" class="bcol-btn w-4 h-4 rounded-full bg-[#2962ff] border border-white/40"></button>
+              <button data-bcol="#f59e0b" class="bcol-btn w-4 h-4 rounded-full bg-[#f59e0b] border border-white/40"></button>
+              <button data-bcol="#e2e8f0" class="bcol-btn w-4 h-4 rounded-full bg-[#e2e8f0] border border-white/40"></button>
+            </div>
+            <div class="w-px h-4 bg-[#2a2e39]"></div>
+            <button data-bw="2" class="bw-btn px-1.5 py-0.5 rounded text-[10px] bg-[#2a2e39] text-white">2px</button>
+            <button data-bw="4" class="bw-btn px-1.5 py-0.5 rounded text-[10px] bg-[#2962ff] text-white">4px</button>
+            <button data-bw="8" class="bw-btn px-1.5 py-0.5 rounded text-[10px] bg-[#2a2e39] text-white">8px</button>
+          </div>
+
+          <!-- Floating Zoom/Pan Controls -->
+          <div class="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1 bg-[#1e222d]/85 hover:bg-[#1e222d] border border-[#2a2e39] rounded-md px-1.5 py-1 shadow-lg opacity-70 hover:opacity-100 transition">
+            <button id="btn-zoom-out" class="w-6 h-6 rounded hover:bg-[#2a2e39] flex items-center justify-center text-[#d1d4dc]" title="Zoom Out"><i data-lucide="minus" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-zoom-in" class="w-6 h-6 rounded hover:bg-[#2a2e39] flex items-center justify-center text-[#d1d4dc]" title="Zoom In"><i data-lucide="plus" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-pan-left" class="w-6 h-6 rounded hover:bg-[#2a2e39] flex items-center justify-center text-[#d1d4dc]" title="Scroll Left"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-pan-right" class="w-6 h-6 rounded hover:bg-[#2a2e39] flex items-center justify-center text-[#d1d4dc]" title="Scroll Right"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-reset-view-float" class="w-6 h-6 rounded hover:bg-[#2a2e39] flex items-center justify-center text-[#d1d4dc]" title="Reset View"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
+          </div>
+
+          <!-- Bottom-Right A (Auto) & L (Log) Scale Toggles -->
+          <div class="absolute bottom-0.5 right-1 z-20 flex items-center gap-1">
+            <button id="btn-auto-scale" class="w-5 h-5 rounded text-[10px] font-bold border border-[#2962ff] bg-[#2962ff]/25 text-[#70a5ff] hover:bg-[#2962ff]/40 transition" title="Auto-Fit Price Scale (or Double-click Price Axis)">A</button>
+            <button id="btn-log-scale" class="w-5 h-5 rounded text-[10px] font-bold border border-[#2a2e39] bg-[#1e222d] text-[#9598a1] hover:text-white transition" title="Logarithmic Scale">L</button>
+          </div>
+
+          <div id="canvas-wrapper" class="w-full h-full cursor-crosshair">
+            <canvas id="main-canvas" class="block w-full h-full"></canvas>
+          </div>
+        </div>
+
+        <!-- SECONDARY SPLIT-SCREEN CHART -->
+        <div id="secondary-pane" class="hidden w-1/2 border-l border-[#2a2e39] relative min-w-0 min-h-0 flex-col bg-[#131722]">
+          <div class="h-8 px-2.5 border-b border-[#2a2e39] flex items-center justify-between text-xs bg-[#161a25] shrink-0">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#2962ff]/20 text-[#5b9cf6] font-semibold">SPLIT</span>
+              <select id="split-symbol-select" class="bg-[#131722] border border-[#2a2e39] rounded px-2 py-0.5 text-xs text-white outline-none">
+                <option value="OPT_64000_CE">BANKNIFTY DEC 64000 CE</option>
+                <option value="OPT_64000_PE">BANKNIFTY DEC 64000 PE</option>
+                <option value="OPT_SEP25_55500_CE">BANKNIFTY SEP '25 55500 CE</option>
+                <option value="BTCUSDT">BTCUSDT (Live Binance)</option>
+                <option value="SOLUSDT">SOLUSDT (Live Binance)</option>
+                <option value="NIFTY">NIFTY 50</option>
+              </select>
+            </div>
+            <button id="btn-close-split" class="p-1 rounded hover:bg-[#2a2e39] text-[#9598a1] hover:text-white"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+          </div>
+          <div id="split-canvas-wrapper" class="flex-1 relative w-full min-h-0">
+            <canvas id="split-canvas" class="block w-full h-full"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <footer class="h-7 shrink-0 tv-panel border-t px-3 flex items-center justify-between text-[11px] text-[#787b86]">
+        <div class="flex items-center gap-2.5">
+          <button data-zoom="25" class="zoom-preset hover:text-white transition">1M</button>
+          <button data-zoom="65" class="zoom-preset hover:text-white transition">3M</button>
+          <button data-zoom="115" class="zoom-preset hover:text-white transition text-white font-semibold">6M</button>
+          <button data-zoom="200" class="zoom-preset hover:text-white transition">1Y</button>
+          <button id="btn-reset-view" class="px-1.5 py-0.5 rounded bg-[#1e222d] hover:bg-[#2a2e39] text-[#d1d4dc] text-[10px]">Reset View</button>
+        </div>
+        <div class="flex items-center gap-3 font-mono-num">
+          <span class="hidden sm:inline text-[#089981]">Free Unlimited Pro</span>
+          <span id="live-clock">23:30:00 UTC+5:30</span>
+        </div>
+      </footer>
+    </main>
+
+    <!-- PREMIUM TRADINGVIEW RIGHT PANEL (WATCHLIST / ALERTS / OBJECT TREE / GAINERS / LOSERS / CALENDAR) -->
+    <aside id="right-sidebar" class="w-72 lg:w-[300px] shrink-0 bg-[#0f1218] border-l border-[#2a2e39] flex flex-col min-h-0 z-20">
+      <!-- Dynamic Panel Header -->
+      <div class="h-10 px-3 border-b border-[#242834] flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-1.5">
+          <span id="right-panel-title" class="text-sm font-semibold text-white">Watchlist</span>
+          <span id="right-panel-count" class="text-[10px] px-1.5 py-0.5 rounded bg-[#1e222d] text-[#9598a1] font-mono-num">27</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="btn-wl-add" class="p-1 rounded hover:bg-[#1e222d] text-[#9598a1] hover:text-white" title="Quick Search &amp; Open Symbol"><i data-lucide="plus" class="w-4 h-4"></i></button>
+          <button id="btn-wl-flag-filter" class="p-1 rounded hover:bg-[#1e222d] text-[#9598a1] hover:text-[#f23645]" title="Filter Flagged Symbols Only"><i data-lucide="flag" class="w-3.5 h-3.5"></i></button>
+        </div>
+      </div>
+
+      <!-- Quick Sub-Tabs for Watchlist / Favourites / Gainers 25 / Losers 25 -->
+      <div id="market-subtabs" class="flex border-b border-[#242834] text-[11px] font-medium shrink-0">
+        <button data-rtab="watchlist" class="rtab-btn flex-1 py-1.5 text-center border-b-2 border-[#2962ff] text-white bg-[#1e222d]/40">Watchlist</button>
+        <button data-rtab="favourites" class="rtab-btn flex-1 py-1.5 text-center border-b-2 border-transparent text-[#9598a1] hover:text-white">Fav <span class="text-[#f59e0b]">★</span></button>
+        <button data-rtab="gainers" class="rtab-btn flex-1 py-1.5 text-center border-b-2 border-transparent text-[#9598a1] hover:text-white">Gain <span class="text-[#089981]">25</span></button>
+        <button data-rtab="losers" class="rtab-btn flex-1 py-1.5 text-center border-b-2 border-transparent text-[#9598a1] hover:text-white">Loss <span class="text-[#f23645]">25</span></button>
+      </div>
+
+      <!-- Search & Category Filter (visible on market tabs) -->
+      <div id="sidebar-filter-bar" class="p-2 border-b border-[#242834] flex items-center gap-1.5 shrink-0">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-[#787b86] absolute left-2 top-1/2 -translate-y-1/2"></i>
+          <input id="sidebar-search" type="text" placeholder="Filter symbols..." class="w-full bg-[#131722] border border-[#2a2e39] focus:border-[#2962ff] rounded pl-7 pr-2 py-1 text-xs text-white outline-none" />
+        </div>
+        <select id="watchlist-category" class="bg-[#131722] border border-[#2a2e39] rounded px-1.5 py-1 text-[11px] text-[#d1d4dc] outline-none">
+          <option value="all">All</option><option value="index">Indices</option><option value="crypto">Crypto</option><option value="stock">NSE</option><option value="global">Global</option>
+        </select>
+      </div>
+
+      <!-- Market Table Column Headers -->
+      <div id="sidebar-table-head" class="flex items-center justify-between px-3 py-1.5 text-[10px] font-semibold text-[#787b86] border-b border-[#1e222d] shrink-0">
+        <span>Symbol</span>
+        <span>Last / Chg%</span>
+      </div>
+
+      <!-- Main Right Panel Scroll Area (Renders Watchlist, Gainers, Losers, Alerts, Object Tree, or Calendar) -->
+      <div id="sidebar-list" class="flex-1 overflow-y-auto px-1.5 py-1 space-y-0.5"></div>
+
+      <!-- Bottom Symbol Inspector -->
+      <div id="symbol-details" class="shrink-0 border-t border-[#2a2e39] p-3 bg-[#10141e]">
+        <div class="flex items-center justify-between mb-1">
+          <div class="flex items-center gap-2 min-w-0">
+            <div id="detail-icon" class="w-6 h-6 rounded-full bg-[#3b42a8] text-white flex items-center justify-center text-[10px] font-bold shrink-0">BN</div>
+            <div class="truncate">
+              <div id="detail-symbol" class="text-xs font-bold text-white truncate">BANKNIFTY</div>
+              <div id="detail-desc" class="text-[10px] text-[#787b86] truncate">Nifty Bank Index · NSE</div>
+            </div>
+          </div>
+          <span id="detail-feed-pill" class="text-[9px] px-1.5 py-0.5 rounded bg-[#f59e0b]/20 text-[#f59e0b] font-semibold uppercase shrink-0">DEMO</span>
+        </div>
+
+        <div class="flex items-baseline gap-2 mt-1 font-mono-num">
+          <span id="detail-price" class="text-xl font-bold text-white">64,118.75</span>
+          <span id="detail-change" class="text-xs font-semibold text-[#089981]">+843.05 (+1.33%)</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 mt-2 pt-2 border-t border-[#1e222d] text-[10px]">
+          <div><div class="text-[#787b86]">Day High</div><div id="detail-high" class="font-mono-num text-[#d1d4dc] font-medium">64,379.70</div></div>
+          <div><div class="text-[#787b86]">Day Low</div><div id="detail-low" class="font-mono-num text-[#d1d4dc] font-medium">62,616.00</div></div>
+          <div><div class="text-[#787b86]">Volume</div><div id="detail-vol" class="font-mono-num text-[#d1d4dc] font-medium">405.59M</div></div>
+        </div>
+
+        <button id="btn-detail-options" class="mt-2.5 w-full py-1.5 rounded bg-[#2962ff] hover:bg-[#1e53e5] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+          <span>Open 500-Pt Options Archive</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- RIGHTMOST TRADINGVIEW VERTICAL ICON RAIL -->
+    <nav class="w-10 shrink-0 bg-[#0c0f15] border-l border-[#2a2e39] flex flex-col items-center py-2 gap-2 z-20">
+      <button data-rail="watchlist" class="rail-btn w-8 h-8 rounded-lg flex items-center justify-center bg-[#2a2e39] text-white transition" title="Watchlist &amp; Market Details">
+        <i data-lucide="bookmark" class="w-4 h-4"></i>
+      </button>
+      <button data-rail="favourites" class="rail-btn w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[#1e222d] text-[#f59e0b] transition" title="My Favourites Watchlist">
+        <i data-lucide="star" class="w-4 h-4"></i>
+      </button>
+      <button data-rail="alerts" class="rail-btn w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[#1e222d] text-[#9598a1] hover:text-white transition" title="Price Alerts">
+        <i data-lucide="alarm-clock" class="w-4 h-4"></i>
+      </button>
+      <button data-rail="objects" class="rail-btn w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[#1e222d] text-[#9598a1] hover:text-white transition" title="Object Tree (Indicators &amp; Drawings)">
+        <i data-lucide="layers" class="w-4 h-4"></i>
+      </button>
+
+      <div class="w-5 h-px bg-[#2a2e39] my-1"></div>
+
+      <button data-rail="gainers" class="rail-btn w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[#1e222d] text-[#089981] transition" title="NSE Top 25 Gainers">
+        <i data-lucide="trending-up" class="w-4 h-4"></i>
+      </button>
+      <button data-rail="losers" class="rail-btn w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[#1e222d] text-[#f23645] transition" title="NSE Top 25 Losers">
+        <i data-lucide="trending-down" class="w-4 h-4"></i>
+      </button>
+      <button data-rail="calendar" class="rail-btn w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[#1e222d] text-[#9598a1] hover:text-white transition" title="Market &amp; Expiry Calendar">
+        <i data-lucide="calendar" class="w-4 h-4"></i>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL 1: BANKNIFTY 500-POINT OPTIONS CHAIN -->
+  <div id="modal-options" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3">
+    <div class="bg-[#181b24] border border-[#2a2e39] rounded-xl w-full max-w-3xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-[#2a2e39] flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <button id="close-options" class="p-1 rounded hover:bg-[#2a2e39] text-[#9598a1] hover:text-white"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              BANKNIFTY Options
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#2962ff]/20 text-[#70a5ff] font-semibold">500-Pt Strikes · 1+ Yr Archive</span>
+            </h2>
+            <p class="text-[11px] text-[#787b86]">Select any expiry (including expired Sep '25) and click a Call or Put to chart its premium.</p>
+          </div>
+        </div>
+        <button id="close-options-x" class="p-1.5 rounded hover:bg-[#2a2e39] text-[#9598a1] hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="px-4 py-2.5 border-b border-[#242834] bg-[#131722] overflow-x-auto"><div class="flex items-center gap-1.5 min-w-max" id="expiry-tabs"></div></div>
+      <div class="grid grid-cols-3 text-xs font-semibold text-[#9598a1] border-b border-[#242834] bg-[#151924]">
+        <div class="py-2 px-4 text-center">Calls (CE)</div><div class="py-2 px-4 text-center bg-[#232734] text-white">Strike (500pt)</div><div class="py-2 px-4 text-center">Puts (PE)</div>
+      </div>
+      <div id="options-chain-body" class="flex-1 overflow-y-auto divide-y divide-[#222634] font-mono-num text-xs"></div>
+      <div class="px-4 py-2.5 border-t border-[#2a2e39] bg-[#131722] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#787b86]">
+        <span>All unlimited indicators, split-screen, and drawings work on historical expired options.</span>
+        <button id="btn-modal-import-csv" class="px-2.5 py-1 rounded bg-[#2a2e39] hover:bg-[#363c4b] text-white font-medium flex items-center gap-1"><i data-lucide="upload" class="w-3 h-3"></i> Import Real NSE CSV</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: UNLIMITED INDICATORS -->
+  <div id="modal-indicators" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3">
+    <div class="bg-[#181b24] border border-[#2a2e39] rounded-xl w-full max-w-lg max-h-[82vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-[#2a2e39] flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">Indicators &amp; Studies <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#089981]/20 text-[#26a69a] font-semibold">NO LIMIT</span></h2>
+          <p class="text-[11px] text-[#787b86]">Add unlimited moving averages, bands, volume, and sub-pane oscillators.</p>
+        </div>
+        <button id="close-indicators" class="p-1.5 rounded hover:bg-[#2a2e39] text-[#9598a1] hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-3 border-b border-[#242834]"><input id="indicator-search" type="text" placeholder="Search indicators (EMA, BB 100, RSI, MACD, Supertrend, VWAP...)" class="w-full bg-[#0f131d] border border-[#2a2e39] focus:border-[#2962ff] rounded-lg px-3 py-1.5 text-xs text-white outline-none" /></div>
+      <div id="indicator-list" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
+      <div class="p-3 border-t border-[#2a2e39] bg-[#131722] flex flex-wrap items-center gap-2">
+        <span class="text-xs font-medium text-[#d1d4dc]">Custom MA:</span>
+        <select id="custom-ma-type" class="bg-[#0f131d] border border-[#2a2e39] rounded px-2 py-1 text-xs text-white"><option value="ema">EMA</option><option value="sma">SMA</option></select>
+        <input id="custom-ma-period" type="number" min="2" max="500" value="21" class="w-16 bg-[#0f131d] border border-[#2a2e39] rounded px-2 py-1 text-xs text-white font-mono-num" />
+        <input id="custom-ma-color" type="color" value="#f59e0b" class="w-7 h-7 rounded bg-transparent border-0 cursor-pointer" />
+        <button id="btn-add-custom-ma" class="ml-auto px-3 py-1 rounded bg-[#2962ff] hover:bg-[#1e53e5] text-white text-xs font-semibold">+ Add Custom</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: SYMBOL SEARCH -->
+  <div id="modal-search" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3">
+    <div class="bg-[#181b24] border border-[#2a2e39] rounded-xl w-full max-w-xl max-h-[80vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-3 border-b border-[#2a2e39] flex items-center gap-2">
+        <i data-lucide="search" class="w-4 h-4 text-[#787b86]"></i>
+        <input id="global-symbol-input" type="text" placeholder="Search BANKNIFTY, NIFTY, BTC, SOL, HDFCBANK, RELIANCE..." class="flex-1 bg-transparent text-sm text-white outline-none" />
+        <button id="close-search" class="p-1 rounded hover:bg-[#2a2e39] text-[#9598a1] hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="global-search-results" class="flex-1 overflow-y-auto divide-y divide-[#222634]"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: GMAIL SIGN-IN -->
+  <div id="modal-auth" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3">
+    <div class="bg-[#181b24] border border-[#2a2e39] rounded-xl w-full max-w-sm p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3"><h2 class="text-base font-bold text-white">Sign in with Google</h2><button id="close-auth" class="p-1 rounded hover:bg-[#2a2e39] text-[#9598a1] hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <p class="text-xs text-[#9598a1] mb-4">Sign in with your Gmail to keep your indicators, drawings, flags, and alerts saved.</p>
+      <div class="space-y-3">
+        <div><label class="block text-[11px] text-[#9598a1] mb-1">Your Gmail Address</label><input id="auth-email-input" type="email" placeholder="yourname@gmail.com" class="w-full bg-[#0f131d] border border-[#2a2e39] focus:border-[#2962ff] rounded-lg px-3 py-2 text-xs text-white outline-none" /></div>
+        <button id="btn-google-submit" class="w-full py-2 rounded-lg bg-white hover:bg-gray-100 text-gray-900 font-semibold text-xs flex items-center justify-center gap-2 transition"><span class="font-bold text-[#4285F4]">G</span><span>Continue with Google</span></button>
+        <button id="btn-signout" class="hidden w-full py-1.5 rounded-lg bg-[#f23645]/15 hover:bg-[#f23645]/25 text-[#f23645] text-xs font-semibold">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: TEXT NOTE -->
+  <div id="modal-text-note" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3">
+    <div class="bg-[#181b24] border border-[#2a2e39] rounded-xl w-full max-w-xs p-4 shadow-2xl">
+      <h3 class="text-sm font-bold text-white mb-2">Add Chart Annotation</h3>
+      <input id="text-note-input" type="text" placeholder="e.g. 30 Oct IMP Day, Breakout..." class="w-full bg-[#0f131d] border border-[#2a2e39] focus:border-[#2962ff] rounded px-3 py-1.5 text-xs text-white outline-none mb-3" />
+      <div class="flex justify-end gap-2">
+        <button id="btn-cancel-note" class="px-3 py-1 rounded bg-[#2a2e39] text-xs text-[#d1d4dc]">Cancel</button>
+        <button id="btn-save-note" class="px-3 py-1 rounded bg-[#2962ff] text-xs text-white font-semibold">Add Note</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-10 right-14 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. MARKET UNIVERSE WITH TRADINGVIEW COLORED BADGES
+    // =========================================================================
+    const WATCHLIST_SECTIONS = [
+      { id: 'indices', label: 'INDIAN INDICES' },
+      { id: 'indian_stocks', label: 'NIFTY & BANKING STOCKS' },
+      { id: 'crypto_commod', label: 'CRYPTO & COMMODITIES' },
+      { id: 'us_global', label: 'US STOCKS & GLOBAL' }
+    ];
+
+    const BASE_SYMBOLS = [
+      // SECTION 1: INDIAN INDICES
+      { symbol: 'BANKNIFTY', name: 'Nifty Bank Index', exchange: 'NSE', category: 'index', section: 'indices', price: 64118.75, change: 843.05, pct: 1.33, vol: '405.59M', decimals: 2, hasOptions: true, yahooSym: '^NSEBANK', badgeBg: '#3b42a8', badgeTxt: 'BN' },
+      { symbol: 'NIFTY', name: 'Nifty 50 Index', exchange: 'NSE', category: 'index', section: 'indices', price: 25696.95, change: 50.40, pct: 0.20, vol: '312.40M', decimals: 2, hasOptions: true, yahooSym: '^NSEI', badgeBg: '#1d4ed8', badgeTxt: '50' },
+      { symbol: 'SENSEX', name: 'BSE Sensex Index', exchange: 'BSE', category: 'index', section: 'indices', price: 83796.94, change: 429.57, pct: 0.52, vol: '188.10M', decimals: 2, yahooSym: '^BSESN', badgeBg: '#0284c7', badgeTxt: 'BS' },
+      { symbol: 'CNXFINANCE', name: 'Nifty Financial Services', exchange: 'NSE', category: 'index', section: 'indices', price: 32923.95, change: 626.95, pct: 1.94, vol: '94.20M', decimals: 2, yahooSym: 'NIFTY_FIN_SERVICE.NS', badgeBg: '#4338ca', badgeTxt: 'FN' },
+      { symbol: 'MIDCPNIFTY', name: 'Nifty Midcap Select', exchange: 'NSE', category: 'index', section: 'indices', price: 13482.40, change: 148.20, pct: 1.11, vol: '64.10M', decimals: 2, yahooSym: '^NSEMDCP50', badgeBg: '#0f766e', badgeTxt: 'MC' },
+      { symbol: 'NIFTYIT', name: 'Nifty IT Index', exchange: 'NSE', category: 'index', section: 'indices', price: 43810.25, change: -185.40, pct: -0.42, vol: '42.30M', decimals: 2, yahooSym: '^CNXIT', badgeBg: '#0369a1', badgeTxt: 'IT' },
+      { symbol: 'NIFTYAUTO', name: 'Nifty Auto Index', exchange: 'NSE', category: 'index', section: 'indices', price: 24912.60, change: 312.80, pct: 1.27, vol: '38.70M', decimals: 2, yahooSym: '^CNXAUTO', badgeBg: '#b45309', badgeTxt: 'AU' },
+      { symbol: 'INDIAVIX', name: 'India VIX Volatility', exchange: 'NSE', category: 'index', section: 'indices', price: 15.06, change: -0.25, pct: -1.65, vol: '—', decimals: 2, yahooSym: '^INDIAVIX', badgeBg: '#3730a3', badgeTxt: 'VX' },
+
+      // SECTION 2: NIFTY & BANKING STOCKS
+      { symbol: 'HDFCBANK', name: 'HDFC Bank Ltd.', exchange: 'NSE', category: 'stock', section: 'indian_stocks', price: 862.10, change: 0.10, pct: 0.01, vol: '18.2M', decimals: 2, yahooSym: 'HDFCBANK.NS', badgeBg: '#dc2626', badgeTxt: 'H' },
+      { symbol: 'SBIN', name: 'State Bank of India', exchange: 'NSE', category: 'stock', section: 'indian_stocks', price: 1126.90, change: 10.90, pct: 0.98, vol: '14.5M', decimals: 2, yahooSym: 'SBIN.NS', badgeBg: '#2563eb', badgeTxt: 'SB' },
+      { symbol: 'ICICIBANK', name: 'ICICI Bank Ltd.', exchange: 'NSE', category: 'stock', section: 'indian_stocks', price: 1663.00, change: 20.00, pct: 1.22, vol: '11.8M', decimals: 2, yahooSym: 'ICICIBANK.NS', badgeBg: '#ea580c', badgeTxt: 'IC' },
+      { symbol: 'AXISBANK', name: 'Axis Bank Ltd.', exchange: 'NSE', category: 'stock', section: 'indian_stocks', price: 1443.00, change: 35.50, pct: 2.52, vol: '9.4M', decimals: 2, yahooSym: 'AXISBANK.NS', badgeBg: '#be185d', badgeTxt: 'A' },
+      { symbol: 'KOTAKBANK', name: 'Kotak Mahindra Bank', exchange: 'NSE', category: 'stock', section: 'indian_stocks', price: 529.95, change: 12.60, pct: 2.44, vol: '7.1M', decimals: 2, yahooSym: 'KOTAKBANK.NS', badgeBg: '#e11d48', badgeTxt: 'K' },
+      { symbol: 'INDUSINDBK', name: 'IndusInd Bank Ltd.', exchange: 'NSE', category: 'stock', section: 'indian_stocks', price: 919.35, change: -6.65, pct: -0.72, vol: '5.3M', decimals: 2, yahooSym: 'INDUSINDBK.NS', badgeBg: '#991b1b', badgeTxt: 'I' },
+      { symbol: 'RELIANCE', name: 'Reliance Industries', exchange: 'NSE', category: 'stock', section: 'indian_stocks', price: 1342.60, change: 18.40, pct: 1.39, vol: '12.6M', decimals: 2, yahooSym: 'RELIANCE.NS', badgeBg: '#1d4ed8', badgeTxt: 'R' },
+      { symbol: 'TCS', name: 'Tata Consultancy Services', exchange: 'NSE', category: 'stock', section: 'indian_stocks', price: 4285.00, change: -31.20, pct: -0.72, vol: '2.9M', decimals: 2, yahooSym: 'TCS.NS', badgeBg: '#0369a1', badgeTxt: 'TC' },
+      { symbol: 'INFY', name: 'Infosys Ltd.', exchange: 'NSE', category: 'stock', section: 'indian_stocks', price: 1946.50, change: 24.80, pct: 1.29, vol: '6.8M', decimals: 2, yahooSym: 'INFY.NS', badgeBg: '#0284c7', badgeTxt: 'IN' },
+      { symbol: 'TATAMOTORS', name: 'Tata Motors Ltd.', exchange: 'NSE', category: 'stock', section: 'indian_stocks', price: 884.25, change: 21.65, pct: 2.51, vol: '16.4M', decimals: 2, yahooSym: 'TATAMOTORS.NS', badgeBg: '#1e40af', badgeTxt: 'TM' },
+      { symbol: 'BAJFINANCE', name: 'Bajaj Finance Ltd.', exchange: 'NSE', category: 'stock', section: 'indian_stocks', price: 7412.00, change: 118.50, pct: 1.62, vol: '1.7M', decimals: 2, yahooSym: 'BAJFINANCE.NS', badgeBg: '#0284c7', badgeTxt: 'BF' },
+      { symbol: 'ITC', name: 'ITC Ltd.', exchange: 'NSE', category: 'stock', section: 'indian_stocks', price: 492.40, change: 4.10, pct: 0.84, vol: '13.1M', decimals: 2, yahooSym: 'ITC.NS', badgeBg: '#0f766e', badgeTxt: 'IT' },
+      { symbol: 'LT', name: 'Larsen & Toubro Ltd.', exchange: 'NSE', category: 'stock', section: 'indian_stocks', price: 3788.90, change: 64.20, pct: 1.72, vol: '2.4M', decimals: 2, yahooSym: 'LT.NS', badgeBg: '#b45309', badgeTxt: 'LT' },
+
+      // SECTION 3: CRYPTO & COMMODITIES
+      { symbol: 'BTCUSDT', name: 'Bitcoin / TetherUS', exchange: 'BINANCE', category: 'crypto', section: 'crypto_commod', price: 96420.50, change: 1420.30, pct: 1.49, vol: '32.4K', decimals: 2, isLiveCrypto: true, badgeBg: '#f7931a', badgeTxt: '₿' },
+      { symbol: 'ETHUSDT', name: 'Ethereum / TetherUS', exchange: 'BINANCE', category: 'crypto', section: 'crypto_commod', price: 3685.20, change: -42.10, pct: -1.13, vol: '412K', decimals: 2, isLiveCrypto: true, badgeBg: '#4f46e5', badgeTxt: 'Ξ' },
+      { symbol: 'SOLUSDT', name: 'Solana / TetherUS', exchange: 'BINANCE', category: 'crypto', section: 'crypto_commod', price: 218.45, change: 6.80, pct: 3.21, vol: '4.1M', decimals: 2, isLiveCrypto: true, badgeBg: '#6d28d9', badgeTxt: 'S' },
+      { symbol: 'BNBUSDT', name: 'BNB / TetherUS', exchange: 'BINANCE', category: 'crypto', section: 'crypto_commod', price: 712.80, change: 14.50, pct: 2.08, vol: '295K', decimals: 2, isLiveCrypto: true, badgeBg: '#eab308', badgeTxt: 'B' },
+      { symbol: 'XRPUSDT', name: 'XRP / TetherUS', exchange: 'BINANCE', category: 'crypto', section: 'crypto_commod', price: 2.42, change: 0.11, pct: 4.76, vol: '618M', decimals: 4, isLiveCrypto: true, badgeBg: '#334155', badgeTxt: 'X' },
+      { symbol: 'AVAXUSDT', name: 'Avalanche / TetherUS', exchange: 'BINANCE', category: 'crypto', section: 'crypto_commod', price: 44.20, change: 1.85, pct: 4.37, vol: '5.2M', decimals: 2, isLiveCrypto: true, badgeBg: '#dc2626', badgeTxt: 'A' },
+      { symbol: 'LINKUSDT', name: 'ChainLink / TetherUS', exchange: 'BINANCE', category: 'crypto', section: 'crypto_commod', price: 23.60, change: 0.92, pct: 4.06, vol: '9.8M', decimals: 2, isLiveCrypto: true, badgeBg: '#2563eb', badgeTxt: 'L' },
+      { symbol: 'SUIUSDT', name: 'Sui / TetherUS', exchange: 'BINANCE', category: 'crypto', section: 'crypto_commod', price: 3.94, change: 0.18, pct: 4.79, vol: '88M', decimals: 4, isLiveCrypto: true, badgeBg: '#0ea5e9', badgeTxt: 'SU' },
+      { symbol: 'XAUUSD', name: 'Gold Spot / US Dollar', exchange: 'OANDA', category: 'global', section: 'crypto_commod', price: 2742.80, change: 19.40, pct: 0.71, vol: '—', decimals: 2, yahooSym: 'GC=F', badgeBg: '#ca8a04', badgeTxt: 'Au' },
+      { symbol: 'XAGUSD', name: 'Silver / US Dollar', exchange: 'OANDA', category: 'global', section: 'crypto_commod', price: 32.45, change: 0.34, pct: 1.06, vol: '—', decimals: 2, yahooSym: 'SI=F', badgeBg: '#64748b', badgeTxt: 'Ag' },
+      { symbol: 'USOIL', name: 'WTI Crude Oil CFD', exchange: 'TVC', category: 'global', section: 'crypto_commod', price: 71.80, change: 1.15, pct: 1.63, vol: '—', decimals: 2, yahooSym: 'CL=F', badgeBg: '#1e293b', badgeTxt: 'OIL' },
+      { symbol: 'DXY', name: 'US Dollar Index', exchange: 'TVC', category: 'global', section: 'crypto_commod', price: 104.945, change: -0.107, pct: -0.10, vol: '—', decimals: 3, yahooSym: 'DX-Y.NYB', badgeBg: '#089981', badgeTxt: '$' },
+
+      // SECTION 4: US STOCKS & GLOBAL
+      { symbol: 'NASDAQ', name: 'US Tech 100 Index', exchange: 'NASDAQ', category: 'global', section: 'us_global', price: 21480.50, change: 215.40, pct: 1.01, vol: '—', decimals: 2, yahooSym: '^IXIC', badgeBg: '#0284c7', badgeTxt: '100' },
+      { symbol: 'DJI', name: 'Dow Jones Industrial Avg', exchange: 'DJ', category: 'global', section: 'us_global', price: 50766.07, change: -396.06, pct: -0.77, vol: '420M', decimals: 2, yahooSym: '^DJI', badgeBg: '#0ea5e9', badgeTxt: '30' },
+      { symbol: 'NVDA', name: 'NVIDIA Corporation', exchange: 'NASDAQ', category: 'global', section: 'us_global', price: 146.80, change: 3.45, pct: 2.41, vol: '48.2M', decimals: 2, yahooSym: 'NVDA', badgeBg: '#16a34a', badgeTxt: 'NV' },
+      { symbol: 'TSLA', name: 'Tesla, Inc.', exchange: 'NASDAQ', category: 'global', section: 'us_global', price: 348.20, change: 11.40, pct: 3.38, vol: '61.5M', decimals: 2, yahooSym: 'TSLA', badgeBg: '#dc2626', badgeTxt: 'T' },
+      { symbol: 'AAPL', name: 'Apple Inc.', exchange: 'NASDAQ', category: 'global', section: 'us_global', price: 242.65, change: 1.85, pct: 0.77, vol: '34.1M', decimals: 2, yahooSym: 'AAPL', badgeBg: '#334155', badgeTxt: 'AP' },
+      { symbol: 'AMD', name: 'Advanced Micro Devices', exchange: 'NASDAQ', category: 'global', section: 'us_global', price: 158.90, change: -2.10, pct: -1.30, vol: '29.4M', decimals: 2, yahooSym: 'AMD', badgeBg: '#0f172a', badgeTxt: 'AM' },
+      { symbol: 'META', name: 'Meta Platforms Inc.', exchange: 'NASDAQ', category: 'global', section: 'us_global', price: 612.40, change: 8.60, pct: 1.42, vol: '12.1M', decimals: 2, yahooSym: 'META', badgeBg: '#2563eb', badgeTxt: 'M' },
+      { symbol: 'AMZN', name: 'Amazon.com Inc.', exchange: 'NASDAQ', category: 'global', section: 'us_global', price: 224.80, change: 3.15, pct: 1.42, vol: '26.8M', decimals: 2, yahooSym: 'AMZN', badgeBg: '#d97706', badgeTxt: 'AZ' },
+      { symbol: 'COIN', name: 'Coinbase Global Inc.', exchange: 'NASDAQ', category: 'global', section: 'us_global', price: 318.50, change: 14.20, pct: 4.67, vol: '11.4M', decimals: 2, yahooSym: 'COIN', badgeBg: '#1d4ed8', badgeTxt: 'C' },
+      { symbol: 'PLTR', name: 'Palantir Technologies', exchange: 'NASDAQ', category: 'global', section: 'us_global', price: 74.60, change: 2.85, pct: 3.97, vol: '52.0M', decimals: 2, yahooSym: 'PLTR', badgeBg: '#1e293b', badgeTxt: 'PL' }
+    ];
+
+    const FAVOURITE_SYMBOLS = [
+      { symbol: 'DXY', name: 'US Dollar Index', exchange: 'TVC', category: 'global', price: 104.945, change: -0.107, pct: -0.10, vol: '—', decimals: 3, yahooSym: 'DX-Y.NYB', badgeBg: '#089981', badgeTxt: '$' },
+      { symbol: 'DJI', name: 'Dow Jones Industrial Avg', exchange: 'DJ', category: 'global', price: 50766.07, change: -396.06, pct: -0.77, vol: '420M', decimals: 2, yahooSym: '^DJI', badgeBg: '#0ea5e9', badgeTxt: '30' },
+      { symbol: 'BTCUSDT', name: 'Bitcoin / TetherUS', exchange: 'BINANCE', category: 'crypto', price: 96420.50, change: 1420.30, pct: 1.49, vol: '32.4K', decimals: 2, isLiveCrypto: true, badgeBg: '#f7931a', badgeTxt: '₿' },
+      { symbol: 'SOLUSDT', name: 'Solana / TetherUS', exchange: 'BINANCE', category: 'crypto', price: 218.45, change: 6.80, pct: 3.21, vol: '4.1M', decimals: 2, isLiveCrypto: true, badgeBg: '#6d28d9', badgeTxt: 'S' },
+      { symbol: 'INDIAVIX', name: 'India VIX Volatility', exchange: 'NSE', category: 'index', price: 15.06, change: -0.25, pct: -1.65, vol: '—', decimals: 2, yahooSym: '^INDIAVIX', badgeBg: '#3730a3', badgeTxt: 'VX' },
+      { symbol: 'BANKNIFTY', name: 'Nifty Bank Index', exchange: 'NSE', category: 'index', price: 64118.75, change: 843.05, pct: 1.33, vol: '405.59M', decimals: 2, hasOptions: true, yahooSym: '^NSEBANK', badgeBg: '#3b42a8', badgeTxt: 'BN' },
+      { symbol: 'NIFTY', name: 'Nifty 50 Index', exchange: 'NSE', category: 'index', price: 25698.90, change: 50.40, pct: 0.20, vol: '312.40M', decimals: 2, hasOptions: true, yahooSym: '^NSEI', badgeBg: '#1d4ed8', badgeTxt: '50' },
+      { symbol: 'CNXFINANCE', name: 'Nifty Financial Services', exchange: 'NSE', category: 'index', price: 32923.90, change: 626.95, pct: 1.94, vol: '94.20M', decimals: 2, yahooSym: 'NIFTY_FIN_SERVICE.NS', badgeBg: '#4338ca', badgeTxt: 'FN' },
+      { symbol: 'SENSEX', name: 'BSE Sensex Index', exchange: 'BSE', category: 'index', price: 83796.94, change: 429.57, pct: 0.52, vol: '188.10M', decimals: 2, yahooSym: '^BSESN', badgeBg: '#0284c7', badgeTxt: 'BS' },
+      { symbol: 'HDFCBANK', name: 'HDFC Bank Ltd.', exchange: 'NSE', category: 'stock', price: 862.10, change: 0.10, pct: 0.01, vol: '18.2M', decimals: 2, yahooSym: 'HDFCBANK.NS', badgeBg: '#dc2626', badgeTxt: 'H' },
+      { symbol: 'SBIN', name: 'State Bank of India', exchange: 'NSE', category: 'stock', price: 1126.90, change: 10.90, pct: 0.98, vol: '14.5M', decimals: 2, yahooSym: 'SBIN.NS', badgeBg: '#2563eb', badgeTxt: 'SB' },
+      { symbol: 'INDUSINDBK', name: 'IndusInd Bank Ltd.', exchange: 'NSE', category: 'stock', price: 919.35, change: -6.65, pct: -0.72, vol: '5.3M', decimals: 2, yahooSym: 'INDUSINDBK.NS', badgeBg: '#991b1b', badgeTxt: 'I' },
+      { symbol: 'AXISBANK', name: 'Axis Bank Ltd.', exchange: 'NSE', category: 'stock', price: 1443.00, change: 35.50, pct: 2.52, vol: '9.4M', decimals: 2, yahooSym: 'AXISBANK.NS', badgeBg: '#be185d', badgeTxt: 'A' },
+      { symbol: 'KOTAKBANK', name: 'Kotak Mahindra Bank', exchange: 'NSE', category: 'stock', price: 529.95, change: 12.60, pct: 2.44, vol: '7.1M', decimals: 2, yahooSym: 'KOTAKBANK.NS', badgeBg: '#e11d48', badgeTxt: 'K' },
+      { symbol: 'ICICIBANK', name: 'ICICI Bank Ltd.', exchange: 'NSE', category: 'stock', price: 1663.00, change: 20.00, pct: 1.22, vol: '11.8M', decimals: 2, yahooSym: 'ICICIBANK.NS', badgeBg: '#ea580c', badgeTxt: 'IC' },
+      { symbol: 'RELIANCE', name: 'Reliance Industries', exchange: 'NSE', category: 'stock', price: 1341.60, change: 5.90, pct: 0.44, vol: '12.6M', decimals: 2, yahooSym: 'RELIANCE.NS', badgeBg: '#1d4ed8', badgeTxt: 'R' },
+      { symbol: 'TATASTEEL', name: 'Tata Steel Ltd.', exchange: 'NSE', category: 'stock', price: 161.90, change: 0.90, pct: 0.56, vol: '26.4M', decimals: 2, yahooSym: 'TATASTEEL.NS', badgeBg: '#0284c7', badgeTxt: 'TS' },
+      { symbol: 'TMPV', name: 'Tata Motors PV Ltd.', exchange: 'NSE', category: 'stock', price: 259.00, change: -1.10, pct: -0.42, vol: '14.8M', decimals: 2, yahooSym: 'TATAMOTORS.NS', badgeBg: '#1e40af', badgeTxt: 'TM' },
+      { symbol: 'GOLD', name: 'Gold Spot (USD)', exchange: 'COMEX', category: 'global', price: 3794.89, change: 61.02, pct: 1.63, vol: '—', decimals: 2, yahooSym: 'GC=F', badgeBg: '#ca8a04', badgeTxt: 'Au' },
+      { symbol: 'GOLDMCX', name: 'Gold Futures (MCX)', exchange: 'MCX', category: 'global', price: 130242.00, change: 429.00, pct: 0.33, vol: '—', decimals: 0, yahooSym: 'GC=F', badgeBg: '#eab308', badgeTxt: 'GM' },
+      { symbol: 'SILVER', name: 'Silver Spot (USD)', exchange: 'COMEX', category: 'global', price: 46.30, change: 0.39, pct: 0.85, vol: '—', decimals: 3, yahooSym: 'SI=F', badgeBg: '#64748b', badgeTxt: 'Ag' },
+      { symbol: 'SILVERMCX', name: 'Silver Futures (MCX)', exchange: 'MCX', category: 'global', price: 162379.00, change: -745.00, pct: -0.46, vol: '—', decimals: 0, yahooSym: 'SI=F', badgeBg: '#475569', badgeTxt: 'SM' },
+      { symbol: 'CRUDEOIL', name: 'Crude Oil Futures (MCX)', exchange: 'MCX', category: 'global', price: 7718.00, change: -208.00, pct: -2.62, vol: '—', decimals: 0, yahooSym: 'CL=F', badgeBg: '#1e293b', badgeTxt: 'CR' },
+      { symbol: 'TCS', name: 'Tata Consultancy Services', exchange: 'NSE', category: 'stock', price: 2546.00, change: 46.00, pct: 1.84, vol: '3.2M', decimals: 2, yahooSym: 'TCS.NS', badgeBg: '#0369a1', badgeTxt: 'TC' },
+      { symbol: 'ACN', name: 'Accenture plc', exchange: 'NYSE', category: 'global', price: 256.63, change: 6.93, pct: 2.78, vol: '4.1M', decimals: 2, yahooSym: 'ACN', badgeBg: '#9333ea', badgeTxt: '>' },
+      { symbol: 'BATAINDIA', name: 'Bata India Ltd.', exchange: 'NSE', category: 'stock', price: 597.90, change: -11.95, pct: -1.96, vol: '1.4M', decimals: 2, yahooSym: 'BATAINDIA.NS', badgeBg: '#dc2626', badgeTxt: 'BA' },
+      { symbol: 'DELTACORP', name: 'Delta Corp Ltd.', exchange: 'NSE', category: 'stock', price: 77.24, change: 0.24, pct: 0.31, vol: '3.9M', decimals: 2, yahooSym: 'DELTACORP.NS', badgeBg: '#b91c1c', badgeTxt: 'DL' },
+      { symbol: 'KNRCON', name: 'KNR Constructions Ltd.', exchange: 'NSE', category: 'stock', price: 101.53, change: 0.62, pct: 0.61, vol: '2.1M', decimals: 2, yahooSym: 'KNRCON.NS', badgeBg: '#0f172a', badgeTxt: 'KN' },
+      { symbol: 'TEAMLEASE', name: 'TeamLease Services', exchange: 'NSE', category: 'stock', price: 1041.50, change: 0.90, pct: 0.09, vol: '0.4M', decimals: 2, yahooSym: 'TEAMLEASE.NS', badgeBg: '#334155', badgeTxt: 'TL' },
+      { symbol: 'IGL', name: 'Indraprastha Gas Ltd.', exchange: 'NSE', category: 'stock', price: 147.09, change: -2.62, pct: -1.75, vol: '5.8M', decimals: 2, yahooSym: 'IGL.NS', badgeBg: '#16a34a', badgeTxt: 'IG' }
+    ];
+
+    const TOP_GAINERS = [
+      { symbol: 'TRENT', name: 'Trent Ltd.', price: 7184.50, pct: 6.42, vol: '2.1M' },
+      { symbol: 'ZOMATO', name: 'Eternal (Zomato)', price: 294.80, pct: 5.85, vol: '54.2M' },
+      { symbol: 'BEL', name: 'Bharat Electronics', price: 334.60, pct: 5.21, vol: '28.9M' },
+      { symbol: 'HAL', name: 'Hindustan Aeronautics', price: 4680.00, pct: 4.94, vol: '3.4M' },
+      { symbol: 'DIXON', name: 'Dixon Technologies', price: 16420.00, pct: 4.68, vol: '0.9M' },
+      { symbol: 'PFC', name: 'Power Finance Corp', price: 518.40, pct: 4.45, vol: '19.5M' },
+      { symbol: 'RECLTD', name: 'REC Ltd.', price: 572.10, pct: 4.18, vol: '15.8M' },
+      { symbol: 'ADANIPORTS', name: 'Adani Ports & SEZ', price: 1396.75, pct: 3.92, vol: '6.2M' },
+      { symbol: 'SHRIRAMFIN', name: 'Shriram Finance', price: 3294.00, pct: 3.74, vol: '2.8M' },
+      { symbol: 'TATAPOWER', name: 'Tata Power Co.', price: 462.30, pct: 3.56, vol: '14.1M' },
+      { symbol: 'BPCL', name: 'Bharat Petroleum', price: 328.90, pct: 3.41, vol: '11.4M' },
+      { symbol: 'M&M', name: 'Mahindra & Mahindra', price: 3145.60, pct: 3.22, vol: '3.7M' },
+      { symbol: 'ONGC', name: 'Oil & Natural Gas Corp', price: 274.50, pct: 3.08, vol: '22.3M' },
+      { symbol: 'BAJAJ-AUTO', name: 'Bajaj Auto Ltd.', price: 9842.00, pct: 2.95, vol: '0.8M' },
+      { symbol: 'NTPC', name: 'NTPC Ltd.', price: 398.20, pct: 2.84, vol: '17.6M' },
+      { symbol: 'INDIGO', name: 'InterGlobe Aviation', price: 4520.00, pct: 2.71, vol: '1.5M' },
+      { symbol: 'AXISBANK', name: 'Axis Bank Ltd.', price: 1443.00, pct: 2.52, vol: '9.4M' },
+      { symbol: 'TATAMOTORS', name: 'Tata Motors Ltd.', price: 884.25, pct: 2.51, vol: '16.4M' },
+      { symbol: 'KOTAKBANK', name: 'Kotak Mahindra Bank', price: 529.95, pct: 2.44, vol: '7.1M' },
+      { symbol: 'SIEMENS', name: 'Siemens Ltd.', price: 7610.00, pct: 2.35, vol: '0.7M' },
+      { symbol: 'COALINDIA', name: 'Coal India Ltd.', price: 446.80, pct: 2.28, vol: '10.2M' },
+      { symbol: 'PNB', name: 'Punjab National Bank', price: 112.45, pct: 2.19, vol: '42.8M' },
+      { symbol: 'BANKBARODA', name: 'Bank of Baroda', price: 264.10, pct: 2.07, vol: '16.9M' },
+      { symbol: 'DLF', name: 'DLF Ltd.', price: 892.30, pct: 1.98, vol: '5.5M' },
+      { symbol: 'CHOLAFIN', name: 'Cholamandalam Inv.', price: 1412.50, pct: 1.89, vol: '2.1M' }
+    ].map(s => ({ ...s, exchange: 'NSE', category: 'stock', decimals: 2, yahooSym: `${s.symbol}.NS`, badgeBg: '#089981', badgeTxt: s.symbol.slice(0, 2), change: +(s.price * s.pct / (100 + s.pct)).toFixed(2) }));
+
+    const TOP_LOSERS = [
+      { symbol: 'PAYTM', name: 'One97 Communications', price: 842.30, pct: -5.14, vol: '11.2M' },
+      { symbol: 'BANDHANBNK', name: 'Bandhan Bank Ltd.', price: 178.40, pct: -4.62, vol: '24.6M' },
+      { symbol: 'IDEA', name: 'Vodafone Idea Ltd.', price: 8.45, pct: -4.18, vol: '412M' },
+      { symbol: 'ASIANPAINT', name: 'Asian Paints Ltd.', price: 2418.00, pct: -3.85, vol: '3.9M' },
+      { symbol: 'NESTLEIND', name: 'Nestle India Ltd.', price: 2296.50, pct: -3.44, vol: '1.6M' },
+      { symbol: 'DABUR', name: 'Dabur India Ltd.', price: 518.70, pct: -3.21, vol: '4.8M' },
+      { symbol: 'TATACONSUM', name: 'Tata Consumer Prod.', price: 964.20, pct: -2.96, vol: '3.1M' },
+      { symbol: 'BRITANNIA', name: 'Britannia Industries', price: 5012.00, pct: -2.78, vol: '0.9M' },
+      { symbol: 'HINDUNILVR', name: 'Hindustan Unilever', price: 2468.90, pct: -2.62, vol: '3.5M' },
+      { symbol: 'UPL', name: 'UPL Ltd.', price: 544.10, pct: -2.49, vol: '5.7M' },
+      { symbol: 'DRREDDY', name: 'Dr. Reddys Labs', price: 1248.60, pct: -2.35, vol: '2.4M' },
+      { symbol: 'CIPLA', name: 'Cipla Ltd.', price: 1492.00, pct: -2.18, vol: '2.9M' },
+      { symbol: 'DIVISLAB', name: 'Divis Laboratories', price: 5890.00, pct: -2.04, vol: '0.6M' },
+      { symbol: 'WIPRO', name: 'Wipro Ltd.', price: 296.40, pct: -1.92, vol: '12.3M' },
+      { symbol: 'TECHM', name: 'Tech Mahindra Ltd.', price: 1712.80, pct: -1.81, vol: '2.7M' },
+      { symbol: 'HCLTECH', name: 'HCL Technologies', price: 1864.50, pct: -1.68, vol: '3.4M' },
+      { symbol: 'TITAN', name: 'Titan Company Ltd.', price: 3342.00, pct: -1.55, vol: '1.9M' },
+      { symbol: 'HAVELLS', name: 'Havells India Ltd.', price: 1684.20, pct: -1.42, vol: '1.3M' },
+      { symbol: 'PIDILITIND', name: 'Pidilite Industries', price: 3088.00, pct: -1.34, vol: '0.8M' },
+      { symbol: 'GODREJCP', name: 'Godrej Consumer', price: 1218.50, pct: -1.26, vol: '2.2M' },
+      { symbol: 'MARICO', name: 'Marico Ltd.', price: 628.40, pct: -1.19, vol: '3.0M' },
+      { symbol: 'SBILIFE', name: 'SBI Life Insurance', price: 1568.90, pct: -1.08, vol: '1.7M' },
+      { symbol: 'HDFCLIFE', name: 'HDFC Life Insurance', price: 662.30, pct: -0.95, vol: '4.1M' },
+      { symbol: 'INDUSINDBK', name: 'IndusInd Bank Ltd.', price: 919.35, pct: -0.72, vol: '5.3M' },
+      { symbol: 'TCS', name: 'Tata Consultancy Services', price: 4285.00, pct: -0.72, vol: '2.9M' }
+    ].map(s => ({ ...s, exchange: 'NSE', category: 'stock', decimals: 2, yahooSym: `${s.symbol}.NS`, badgeBg: '#be123c', badgeTxt: s.symbol.slice(0, 2), change: +(s.price * s.pct / (100 + s.pct)).toFixed(2) }));
+
+    const BANKNIFTY_EXPIRIES = [
+      { id: 'SEP2025', label: "Sep '25", day: '24', spot: 55340.50, archived: true },
+      { id: 'OCT2025', label: "Oct '25", day: '29', spot: 56480.25, archived: true },
+      { id: 'NOV2025', label: "Nov '25", day: '26', spot: 57820.80, archived: true },
+      { id: 'DEC2025', label: "Dec '25", day: '31', spot: 58950.40, archived: true },
+      { id: 'JAN2026', label: "Jan '26", day: '28', spot: 59410.10, archived: true },
+      { id: 'MAR2026', label: "Mar '26", day: '25', spot: 60840.00, archived: true },
+      { id: 'JUN2026', label: "Jun '26", day: '24', spot: 61920.60, archived: true },
+      { id: 'SEP2026', label: "Sep '26", day: '30', spot: 63110.35, archived: true },
+      { id: 'DEC2026', label: "Dec '26", day: '29', spot: 64118.75, archived: false },
+      { id: 'JAN2027', label: "Jan '27", day: '25', spot: 64420.00, archived: false }
+    ];
+
+    // Left Sidebar Sub-Tool Flyout Groups (Exact TradingView Structure!)
+    const TOOL_FLYOUT_GROUPS = {
+      cursor: [
+        { id: 'crosshair', name: 'Crosshair', icon: 'crosshair', key: 'Esc' },
+        { id: 'dot', name: 'Dot Cursor', icon: 'circle-dot', key: '' },
+        { id: 'arrow', name: 'Arrow Pointer', icon: 'mouse-pointer', key: '' }
+      ],
+      lines: [
+        { id: 'trendline', name: 'Trend Line', icon: 'trending-up', key: 'Alt+T' },
+        { id: 'ray', name: 'Ray', icon: 'arrow-up-right', key: '' },
+        { id: 'hline', name: 'Horizontal Line', icon: 'minus', key: 'Alt+H' },
+        { id: 'hray', name: 'Horizontal Ray', icon: 'arrow-right', key: 'Alt+J' },
+        { id: 'vline', name: 'Vertical Line', icon: 'separator-vertical', key: 'Alt+V' },
+        { id: 'channel', name: 'Parallel Channel', icon: 'equal', key: '' }
+      ],
+      fibs: [
+        { id: 'fib', name: 'Fib Retracement', icon: 'align-justify', key: 'Alt+F' },
+        { id: 'fibext', name: 'Trend-Based Fib Ext.', icon: 'git-branch', key: '' }
+      ],
+      positions: [
+        { id: 'longpos', name: 'Long Position (R:R)', icon: 'arrow-up-circle', key: '' },
+        { id: 'shortpos', name: 'Short Position (R:R)', icon: 'arrow-down-circle', key: '' },
+        { id: 'measure', name: 'Price & Date Range', icon: 'ruler', key: '' }
+      ],
+      shapes: [
+        { id: 'brush', name: 'Brush (Freehand)', icon: 'paintbrush', key: '' },
+        { id: 'highlighter', name: 'Highlighter', icon: 'highlighter', key: '' },
+        { id: 'rect', name: 'Rectangle / Zone', icon: 'square', key: '' },
+        { id: 'ellipse', name: 'Circle / Ellipse', icon: 'circle', key: '' },
+        { id: 'arrowmark', name: 'Arrow Marker', icon: 'move-up-right', key: '' }
+      ],
+      text: [
+        { id: 'text', name: 'Text Note', icon: 'type', key: '' },
+        { id: 'callout', name: 'Callout Box', icon: 'message-square', key: '' },
+        { id: 'pricelabel', name: 'Price Label', icon: 'tag', key: '' }
+      ]
+    };
+
+    const DRAW_COLORS = ['#f23645', '#089981', '#2962ff', '#f59e0b', '#e2e8f0', '#a855f7'];
+    const ALL_INDICATORS_CATALOG = [
+      { id: 'bb100', name: 'BB 100 SMA', type: 'bb', period: 100, mult: 2, pane: 'main', color: '#f23645', desc: 'Bollinger Bands 100 (TradingView Setup)' },
+      { id: 'bb', name: 'Bollinger Bands (20, 2)', type: 'bb', period: 20, mult: 2, pane: 'main', color: '#2962ff', desc: 'Standard Bollinger Bands (20, 2)' },
+      { id: 'ema9', name: 'EMA 9', type: 'ema', period: 9, pane: 'main', color: '#22d3ee', desc: 'Fast Exponential Moving Average' },
+      { id: 'ema20', name: 'EMA 20', type: 'ema', period: 20, pane: 'main', color: '#f59e0b', desc: 'Short-term EMA' },
+      { id: 'ema50', name: 'EMA 50', type: 'ema', period: 50, pane: 'main', color: '#a855f7', desc: 'Medium-term EMA' },
+      { id: 'ema200', name: 'EMA 200', type: 'ema', period: 200, pane: 'main', color: '#ef4444', desc: 'Long-term Trend EMA' },
+      { id: 'sma20', name: 'SMA 20', type: 'sma', period: 20, pane: 'main', color: '#38bdf8', desc: 'Simple Moving Average (20)' },
+      { id: 'sma100', name: 'SMA 100', type: 'sma', period: 100, pane: 'main', color: '#fb7185', desc: 'Simple Moving Average (100)' },
+      { id: 'vwap', name: 'VWAP', type: 'vwap', pane: 'main', color: '#eab308', desc: 'Volume Weighted Average Price' },
+      { id: 'supertrend', name: 'Supertrend (10, 3)', type: 'supertrend', period: 10, mult: 3, pane: 'main', color: '#089981', desc: 'ATR Trend Stop & Reverse' },
+      { id: 'vol', name: 'Volume Overlay', type: 'vol_overlay', pane: 'main', color: '#089981', desc: 'Translucent Bottom Volume Bars' },
+      { id: 'macd', name: 'MACD (12, 26, 9)', type: 'macd', pane: 'sub', color: '#2962ff', desc: 'Moving Average Convergence Divergence' },
+      { id: 'rsi', name: 'RSI (14)', type: 'rsi', period: 14, pane: 'sub', color: '#a855f7', desc: 'Relative Strength Index (70/30)' },
+      { id: 'stoch', name: 'Stochastic (14, 3)', type: 'stoch', period: 14, pane: 'sub', color: '#38bdf8', desc: 'Stochastic Oscillator %K / %D' },
+      { id: 'atr', name: 'ATR (14)', type: 'atr', period: 14, pane: 'sub', color: '#f97316', desc: 'Average True Range Volatility' }
+    ];
+
+    const state = {
+      currentSymbol: BASE_SYMBOLS.find(s => s.symbol === 'BANKNIFTY'),
+      timeframe: '1D',
+      chartType: 'candles',
+      liveEnabled: true,
+      rightTab: 'watchlist',
+      rightRailMode: 'watchlist', // watchlist | alerts | objects | gainers | losers | calendar
+      flagFilterOnly: false,
+      indicatorsLegendCollapsed: false,
+      collapsedSections: new Set(),
+      flaggedSymbols: new Set(['BTCUSDT', 'SOLUSDT', 'BANKNIFTY']),
+      alerts: [
+        { id: 1, symbol: 'BANKNIFTY', cond: 'Above', price: 64500, active: true },
+        { id: 2, symbol: 'BTCUSDT', cond: 'Above', price: 100000, active: true }
+      ],
+      selectedExpiryId: 'DEC2026',
+      user: null,
+      splitOpen: false,
+      splitCandles: [],
+      paperPos: null,
+      realizedPnl: 0,
+
+      indicators: [
+        ALL_INDICATORS_CATALOG.find(i => i.id === 'bb100'),
+        ALL_INDICATORS_CATALOG.find(i => i.id === 'vol'),
+        ALL_INDICATORS_CATALOG.find(i => i.id === 'macd')
+      ],
+
+      allCandles: [],
+      candles: [],
+      viewStart: 120,
+      viewCount: 115,
+
+      activeTool: 'crosshair',
+      magnetMode: false,
+      stayInDrawMode: false,
+      lockDrawings: false,
+      hideDrawings: false,
+      drawColorIdx: 0,
+      brushWidth: 3,
+      drawingsBySymbol: {},
+      pendingPoint: null,
+      pendingNotePoint: null,
+      activeBrushPoints: null,
+      zoomBoxStart: null,
+
+      mouse: { x: -1, y: -1, inside: false },
+      isPanning: false, panStartX: 0, panStartY: 0, panStartView: 0, panStartMinP: 0, panStartMaxP: 0,
+      autoScaleY: true, logScale: false, manualMinP: 0, manualMaxP: 100,
+      isScalingY: false, isScalingX: false, scaleStartY: 0, scaleStartX: 0, scaleStartMinP: 0, scaleStartMaxP: 0, scaleStartViewCount: 115,
+
+      replayActive: false, replayIndex: 0, replayPlaying: false, replayTimer: null
+    };
+
+    function loadSavedState() {
+      try {
+        const u = localStorage.getItem('tp_user'); if (u) state.user = JSON.parse(u);
+        const d = localStorage.getItem('tp_drawings'); if (d) state.drawingsBySymbol = JSON.parse(d);
+        const f = localStorage.getItem('tp_flags'); if (f) state.flaggedSymbols = new Set(JSON.parse(f));
+        const a = localStorage.getItem('tp_alerts'); if (a) state.alerts = JSON.parse(a);
+      } catch (e) {}
+    }
+    function persistState() {
+      try {
+        if (state.user) localStorage.setItem('tp_user', JSON.stringify(state.user)); else localStorage.removeItem('tp_user');
+        localStorage.setItem('tp_drawings', JSON.stringify(state.drawingsBySymbol));
+        localStorage.setItem('tp_flags', JSON.stringify([...state.flaggedSymbols]));
+        localStorage.setItem('tp_alerts', JSON.stringify(state.alerts));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 2. DATA ENGINE (VERCEL REAL NSE + LIVE BINANCE + FALLBACK)
+    // =========================================================================
+    function hashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return Math.abs(h); }
+    function mulberry32(a) { return () => { let t = a += 0x6D2B79F5; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+    function getIntervalMs(tf) { return { '1m': 60e3, '5m': 300e3, '15m': 900e3, '1h': 3600e3, '4h': 14400e3, '1D': 86400e3, '1W': 604800e3 }[tf] || 86400e3; }
+
+    function generateSyntheticCandles(symObj, tf, count = 240) {
+      const rand = mulberry32(hashStr(symObj.symbol + '_' + tf));
+      const stepMs = getIntervalMs(tf), now = symObj.archivedEndTs || Date.now();
+      const volScale = symObj.isOption ? 0.045 : (symObj.category === 'crypto' ? 0.022 : 0.011);
+      const raw = [100]; let drift = 0;
+      for (let i = 1; i < count; i++) {
+        if (symObj.symbol === 'BANKNIFTY' && tf === '1D') {
+          if (i > count - 45 && i < count - 15) drift = 0.0055;
+          else if (i >= count - 15) drift = -0.001;
+          else drift = (rand() - 0.52) * 0.002;
+        } else if (i % 18 === 0) drift = (rand() - 0.48) * volScale * 0.4;
+        raw.push(Math.max(5, raw[i - 1] * (1 + (rand() - 0.5) * 2 * volScale + drift)));
+      }
+      const scale = symObj.price / raw[raw.length - 1], candles = [];
+      for (let i = 0; i < count; i++) {
+        const open = i === 0 ? raw[0] * scale : candles[i - 1].close, close = raw[i] * scale;
+        const sp = Math.max(Math.abs(close - open), close * volScale * 0.35);
+        candles.push({ time: now - (count - 1 - i) * stepMs, open, high: Math.max(open, close) + rand() * sp * 0.85, low: Math.max(0.05, Math.min(open, close) - rand() * sp * 0.85), close, volume: Math.round((0.35 + rand() * 2.1) * (symObj.isOption ? 180000 : 1200000)) });
+      }
+      return candles;
+    }
+
+    async function fetchBinanceCandles(symbol, tf) {
+      const iv = { '1m': '1m', '5m': '5m', '15m': '15m', '1h': '1h', '4h': '4h', '1D': '1d', '1W': '1w' }[tf] || '1d';
+      const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${iv}&limit=240`);
+      if (!res.ok) throw new Error('Binance error');
+      return (await res.json()).map(k => ({ time: k[0], open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +k[5] }));
+    }
+
+    async function fetchVercelRealNseCandles(symObj, tf) {
+      if (!symObj.yahooSym || window.location.protocol === 'about:' || window.location.protocol === 'file:' || !window.location.hostname) throw new Error('Preview');
+      const res = await fetch(`/api/candles?symbol=${encodeURIComponent(symObj.yahooSym)}&tf=${encodeURIComponent(tf)}`);
+      if (!res.ok) throw new Error('Backend error');
+      const json = await res.json();
+      if (!json.candles || json.candles.length < 10) throw new Error('Empty');
+      return json.candles;
+    }
+
+    async function pollLiveCryptoPrices() {
+      if (!state.liveEnabled) return;
+      try {
+        const syms = BASE_SYMBOLS.filter(s => s.isLiveCrypto).map(s => `"${s.symbol}"`).join(',');
+        const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=[${syms}]`);
+        if (!res.ok) return;
+        let upd = false;
+        (await res.json()).forEach(t => {
+          const matches = [BASE_SYMBOLS.find(s => s.symbol === t.symbol), FAVOURITE_SYMBOLS.find(s => s.symbol === t.symbol)].filter(Boolean);
+          matches.forEach(it => { it.price = +t.lastPrice; it.change = +t.priceChange; it.pct = +t.priceChangePercent; it.liveConnected = true; if (state.currentSymbol.symbol === it.symbol) upd = true; });
+        });
+        if (upd && state.candles.length && !state.replayActive) {
+          const last = state.candles[state.candles.length - 1];
+          last.close = state.currentSymbol.price;
+          if (last.close > last.high) last.high = last.close;
+          if (last.close < last.low) last.low = last.close;
+          updateSymbolInspector(); updatePaperPnlUI(); renderChart();
+        }
+        if (state.rightRailMode === 'watchlist' || state.rightRailMode === 'favourites') renderRightPanel();
+      } catch (e) {}
+    }
+
+    function isNseMarketOpen() {
+      const ist = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+      const d = ist.getDay(); if (d === 0 || d === 6) return false;
+      const m = ist.getHours() * 60 + ist.getMinutes();
+      return m >= 555 && m <= 930;
+    }
+
+    function tickSimulatedMarket() {
+      if (!state.liveEnabled || state.replayActive || !state.candles.length) return;
+      const sym = state.currentSymbol;
+      if (sym.archived || (sym.isLiveCrypto && sym.liveConnected) || sym.realNseConnected) return;
+      if (!sym.isLiveCrypto && !isNseMarketOpen()) return;
+      const last = state.candles[state.candles.length - 1];
+      const nextP = Math.max(0.1, last.close + (Math.random() - 0.495) * last.close * (sym.isOption ? 0.004 : 0.0006));
+      last.close = nextP; if (nextP > last.high) last.high = nextP; if (nextP < last.low) last.low = nextP;
+      sym.price = nextP;
+      const prevC = state.candles[Math.max(0, state.candles.length - 2)].close;
+      sym.change = +(nextP - prevC).toFixed(sym.decimals || 2);
+      sym.pct = +((sym.change / prevC) * 100).toFixed(2);
+      updateSymbolInspector(); updatePaperPnlUI(); renderChart();
+    }
+
+    // =========================================================================
+    // 3. INDICATOR MATH
+    // =========================================================================
+    function calcSMA(data, p) { const o = new Array(data.length).fill(null); let s = 0; for (let i = 0; i < data.length; i++) { s += data[i].close; if (i >= p) s -= data[i - p].close; if (i >= p - 1) o[i] = s / p; } return o; }
+    function calcEMA(vals, p) { const o = new Array(vals.length).fill(null), k = 2 / (p + 1); let e = null; for (let i = 0; i < vals.length; i++) { if (vals[i] == null) continue; e = e === null ? vals[i] : vals[i] * k + e * (1 - k); o[i] = e; } return o; }
+    function calcBB(data, p = 20, m = 2) {
+      const mid = calcSMA(data, p), upper = new Array(data.length).fill(null), lower = new Array(data.length).fill(null);
+      for (let i = p - 1; i < data.length; i++) { let sq = 0; for (let j = i - p + 1; j <= i; j++) { const d = data[j].close - mid[i]; sq += d * d; } const sd = Math.sqrt(sq / p); upper[i] = mid[i] + m * sd; lower[i] = mid[i] - m * sd; }
+      return { mid, upper, lower };
+    }
+    function calcVWAP(data) { let pv = 0, v = 0; return data.map(c => { pv += ((c.high + c.low + c.close) / 3) * (c.volume || 1); v += (c.volume || 1); return pv / v; }); }
+    function calcATR(data, p = 14) { return calcEMA(data.map((c, i) => i === 0 ? c.high - c.low : Math.max(c.high - c.low, Math.abs(c.high - data[i - 1].close), Math.abs(c.low - data[i - 1].close))), p); }
+    function calcSupertrend(data, p = 10, m = 3) {
+      const atr = calcATR(data, p), st = new Array(data.length).fill(null), dir = new Array(data.length).fill(1);
+      for (let i = 0; i < data.length; i++) {
+        const hl2 = (data[i].high + data[i].low) / 2, a = atr[i] || 0; let up = hl2 + m * a, lo = hl2 - m * a;
+        if (i === 0) { st[i] = lo; dir[i] = 1; } else if (dir[i - 1] === 1) { lo = Math.max(lo, st[i - 1]); if (data[i].close < lo) { dir[i] = -1; st[i] = up; } else { dir[i] = 1; st[i] = lo; } }
+        else { up = Math.min(up, st[i - 1]); if (data[i].close > up) { dir[i] = 1; st[i] = lo; } else { dir[i] = -1; st[i] = up; } }
+      }
+      return { st, dir };
+    }
+    function calcRSI(data, p = 14) {
+      const o = new Array(data.length).fill(null); let g = 0, l = 0;
+      for (let i = 1; i < data.length; i++) {
+        const d = data[i].close - data[i - 1].close, gn = d > 0 ? d : 0, ls = d < 0 ? -d : 0;
+        if (i <= p) { g += gn; l += ls; if (i === p) { g /= p; l /= p; o[i] = 100 - 100 / (1 + (l === 0 ? 100 : g / l)); } }
+        else { g = (g * (p - 1) + gn) / p; l = (l * (p - 1) + ls) / p; o[i] = 100 - 100 / (1 + (l === 0 ? 100 : g / l)); }
+      }
+      return o;
+    }
+    function calcMACD(data) {
+      const cl = data.map(c => c.close), e12 = calcEMA(cl, 12), e26 = calcEMA(cl, 26);
+      const macd = cl.map((_, i) => (e12[i] != null && e26[i] != null) ? e12[i] - e26[i] : null);
+      const signal = calcEMA(macd, 9), hist = macd.map((m, i) => (m != null && signal[i] != null) ? m - signal[i] : null);
+      return { macd, signal, hist };
+    }
+    function calcStoch(data, p = 14) {
+      const k = new Array(data.length).fill(null);
+      for (let i = p - 1; i < data.length; i++) { let hh = -Infinity, ll = Infinity; for (let j = i - p + 1; j <= i; j++) { if (data[j].high > hh) hh = data[j].high; if (data[j].low < ll) ll = data[j].low; } k[i] = hh === ll ? 50 : ((data[i].close - ll) / (hh - ll)) * 100; }
+      return { k, d: calcEMA(k, 3) };
+    }
+    function getHeikinAshi(candles) {
+      const ha = [];
+      for (let i = 0; i < candles.length; i++) {
+        const c = candles[i], close = (c.open + c.high + c.low + c.close) / 4, open = i === 0 ? (c.open + c.close) / 2 : (ha[i - 1].open + ha[i - 1].close) / 2;
+        ha.push({ time: c.time, open, high: Math.max(c.high, open, close), low: Math.min(c.low, open, close), close, volume: c.volume });
+      }
+      return ha;
+    }
+
+    // =========================================================================
+    // 4. CANVAS CHART ENGINE (ALL DRAWING TOOLS + LONG/SHORT R:R + BRUSH + ZOOM)
+    // =========================================================================
+    const canvas = document.getElementById('main-canvas');
+    const ctx = canvas.getContext('2d');
+    let layoutMetrics = { width: 0, height: 0, chartW: 0, mainTop: 0, mainH: 0, minP: 0, maxP: 1, rightAxisW: 72, bottomAxisH: 24 };
+
+    function fmtPrice(val, dec) {
+      if (val == null || isNaN(val)) return '—';
+      const d = dec != null ? dec : (state.currentSymbol.decimals ?? 2);
+      return Number(val).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
+    }
+    function fmtTime(ts, tf) {
+      const dt = new Date(ts);
+      if (tf === '1D' || tf === '1W') return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' });
+      return dt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + ' ' + dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+    }
+    function resizeCanvas() {
+      const w = document.getElementById('canvas-wrapper'), r = w.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(r.width * dpr)); canvas.height = Math.max(1, Math.floor(r.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); renderChart();
+      if (state.splitOpen) renderSplitChart();
+    }
+    function xToIndex(x) { return Math.floor(state.viewStart + x / (layoutMetrics.chartW / state.viewCount)); }
+    function indexToX(idx) { return (idx - state.viewStart + 0.5) * (layoutMetrics.chartW / state.viewCount); }
+    function yToPrice(y) {
+      const ratio = 1 - (y - layoutMetrics.mainTop) / Math.max(1, layoutMetrics.mainH);
+      if (state.logScale) { const lMin = Math.log(Math.max(0.01, layoutMetrics.minP)), lMax = Math.log(Math.max(0.02, layoutMetrics.maxP)); return Math.exp(lMin + ratio * (lMax - lMin)); }
+      return layoutMetrics.minP + ratio * (layoutMetrics.maxP - layoutMetrics.minP);
+    }
+    function priceToY(p) {
+      if (state.logScale) { const lMin = Math.log(Math.max(0.01, layoutMetrics.minP)), lMax = Math.log(Math.max(0.02, layoutMetrics.maxP)); return layoutMetrics.mainTop + (1 - (Math.log(Math.max(0.01, p)) - lMin) / Math.max(1e-9, lMax - lMin)) * layoutMetrics.mainH; }
+      return layoutMetrics.mainTop + (1 - (p - layoutMetrics.minP) / Math.max(1e-9, layoutMetrics.maxP - layoutMetrics.minP)) * layoutMetrics.mainH;
+    }
+    function drawRightAxisTag(y, text, bgColor, chartW, rightAxisW) {
+      if (y < 10 || y > layoutMetrics.height - 28) return;
+      ctx.fillStyle = bgColor; ctx.fillRect(chartW + 1, y - 9, rightAxisW - 2, 18);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+      ctx.fillText(text, chartW + 5, y + 3.5);
+    }
+
+    function renderChart() {
+      const wrap = document.getElementById('canvas-wrapper'), W = wrap.clientWidth, H = wrap.clientHeight;
+      if (W <= 0 || H <= 0 || !state.candles.length) return;
+      const data = state.chartType === 'heikin' ? getHeikinAshi(state.candles) : state.candles;
+      state.viewCount = Math.max(12, Math.min(data.length, state.viewCount));
+      state.viewStart = Math.max(0, Math.min(data.length - state.viewCount + 10, state.viewStart));
+
+      const rightAxisW = 72, bottomAxisH = 24, chartW = Math.max(100, W - rightAxisW);
+      const subInds = state.indicators.filter(i => i.pane === 'sub');
+      const subPaneH = subInds.length ? Math.min(105, Math.floor((H - bottomAxisH) * 0.36 / subInds.length)) : 0;
+      const mainTop = 18, mainH = Math.max(120, H - bottomAxisH - subPaneH * subInds.length - mainTop);
+      const startIdx = Math.max(0, Math.floor(state.viewStart)), endIdx = Math.min(data.length - 1, Math.ceil(state.viewStart + state.viewCount));
+
+      let minP = Infinity, maxP = -Infinity;
+      if (state.autoScaleY) {
+        for (let i = startIdx; i <= endIdx; i++) { if (data[i].low < minP) minP = data[i].low; if (data[i].high > maxP) maxP = data[i].high; }
+        if (!isFinite(minP)) { minP = 0; maxP = 100; }
+        const pd = (maxP - minP) * 0.14 || maxP * 0.02 || 1; minP -= pd; maxP += pd;
+        state.manualMinP = minP; state.manualMaxP = maxP;
+      } else { minP = state.manualMinP; maxP = state.manualMaxP; }
+
+      layoutMetrics = { width: W, height: H, chartW, mainTop, mainH, minP, maxP, rightAxisW, bottomAxisH };
+      ctx.fillStyle = '#131722'; ctx.fillRect(0, 0, W, H);
+
+      // Grid & Axes
+      ctx.strokeStyle = '#1d2230'; ctx.lineWidth = 1; ctx.font = '10px "JetBrains Mono", monospace'; ctx.fillStyle = '#787b86'; ctx.textAlign = 'left';
+      for (let s = 0; s <= 7; s++) {
+        const y = mainTop + (mainH / 7) * s;
+        ctx.beginPath(); ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(chartW, Math.round(y) + 0.5); ctx.stroke();
+        ctx.fillText(fmtPrice(yToPrice(y)), chartW + 6, y + 3);
+      }
+      const barW = chartW / state.viewCount, step = Math.max(1, Math.ceil(100 / barW));
+      ctx.textAlign = 'center';
+      for (let i = startIdx; i <= endIdx; i++) {
+        if (i % step === 0) {
+          const x = indexToX(i);
+          ctx.strokeStyle = '#1d2230'; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, 0); ctx.lineTo(Math.round(x) + 0.5, H - bottomAxisH); ctx.stroke();
+          ctx.fillStyle = '#787b86'; ctx.fillText(fmtTime(data[i].time, state.timeframe), x, H - 8);
+        }
+      }
+      ctx.strokeStyle = '#2a2e39'; ctx.beginPath(); ctx.moveTo(chartW + 0.5, 0); ctx.lineTo(chartW + 0.5, H); ctx.moveTo(0, H - bottomAxisH + 0.5); ctx.lineTo(W, H - bottomAxisH + 0.5); ctx.stroke();
+
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, chartW, mainTop + mainH); ctx.clip();
+
+      // Volume Overlay
+      if (state.indicators.some(i => i.type === 'vol_overlay')) {
+        let maxV = 1; for (let i = startIdx; i <= endIdx; i++) if (data[i].volume > maxV) maxV = data[i].volume;
+        const volMaxH = mainH * 0.22, bw = Math.max(1.5, barW * 0.65);
+        for (let i = startIdx; i <= endIdx; i++) {
+          const h = (data[i].volume / maxV) * volMaxH;
+          ctx.fillStyle = data[i].close >= data[i].open ? 'rgba(8, 153, 129, 0.32)' : 'rgba(242, 54, 69, 0.32)';
+          ctx.fillRect(indexToX(i) - bw / 2, mainTop + mainH - h, bw, h);
+        }
+      }
+
+      // Candles / Line / Area
+      if (state.chartType === 'line' || state.chartType === 'area') {
+        ctx.beginPath();
+        for (let i = startIdx; i <= endIdx; i++) { const x = indexToX(i), y = priceToY(data[i].close); if (i === startIdx) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+        ctx.strokeStyle = '#2962ff'; ctx.lineWidth = 2; ctx.stroke();
+        if (state.chartType === 'area') {
+          ctx.lineTo(indexToX(endIdx), mainTop + mainH); ctx.lineTo(indexToX(startIdx), mainTop + mainH); ctx.closePath();
+          const g = ctx.createLinearGradient(0, mainTop, 0, mainTop + mainH); g.addColorStop(0, 'rgba(41,98,255,0.28)'); g.addColorStop(1, 'rgba(41,98,255,0)');
+          ctx.fillStyle = g; ctx.fill();
+        }
+      } else {
+        const bw = Math.max(1.5, barW * 0.68);
+        for (let i = startIdx; i <= endIdx; i++) {
+          const c = data[i], x = indexToX(i), yO = priceToY(c.open), yC = priceToY(c.close), yH = priceToY(c.high), yL = priceToY(c.low), bull = c.close >= c.open, col = bull ? '#089981' : '#f23645';
+          ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, yH); ctx.lineTo(Math.round(x) + 0.5, yL); ctx.stroke();
+          const top = Math.min(yO, yC), h = Math.max(1, Math.abs(yC - yO));
+          if (state.chartType === 'hollow' && bull) ctx.strokeRect(x - bw / 2, top, bw, h);
+          else { ctx.fillStyle = col; ctx.fillRect(x - bw / 2, top, bw, h); }
+        }
+      }
+
+      // Overlays + Axis Tags
+      const axisTags = [];
+      state.indicators.filter(i => i.pane === 'main' && i.type !== 'vol_overlay').forEach(ind => {
+        if (ind.type === 'ema') { const v = calcEMA(data.map(d => d.close), ind.period); drawLineSeries(v, startIdx, endIdx, ind.color, 1.5); if (v[endIdx] != null) axisTags.push({ y: priceToY(v[endIdx]), txt: fmtPrice(v[endIdx]), col: ind.color }); }
+        else if (ind.type === 'sma') { const v = calcSMA(data, ind.period); drawLineSeries(v, startIdx, endIdx, ind.color, 1.5); if (v[endIdx] != null) axisTags.push({ y: priceToY(v[endIdx]), txt: fmtPrice(v[endIdx]), col: ind.color }); }
+        else if (ind.type === 'vwap') { const v = calcVWAP(data); drawLineSeries(v, startIdx, endIdx, ind.color, 1.7); if (v[endIdx] != null) axisTags.push({ y: priceToY(v[endIdx]), txt: fmtPrice(v[endIdx]), col: ind.color }); }
+        else if (ind.type === 'bb') {
+          const bb = calcBB(data, ind.period || 20, ind.mult || 2);
+          drawLineSeries(bb.upper, startIdx, endIdx, '#f23645', 1.4); drawLineSeries(bb.mid, startIdx, endIdx, '#eab308', 1.3); drawLineSeries(bb.lower, startIdx, endIdx, '#089981', 1.4);
+          if (bb.upper[endIdx] != null) axisTags.push({ y: priceToY(bb.upper[endIdx]), txt: fmtPrice(bb.upper[endIdx]), col: '#f23645' });
+          if (bb.mid[endIdx] != null) axisTags.push({ y: priceToY(bb.mid[endIdx]), txt: fmtPrice(bb.mid[endIdx]), col: '#ca8a04' });
+        } else if (ind.type === 'supertrend') {
+          const { st, dir } = calcSupertrend(data, ind.period || 10, ind.mult || 3);
+          for (let i = Math.max(startIdx + 1, 1); i <= endIdx; i++) { if (st[i] == null || st[i - 1] == null) continue; ctx.strokeStyle = dir[i] === 1 ? '#089981' : '#f23645'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(indexToX(i - 1), priceToY(st[i - 1])); ctx.lineTo(indexToX(i), priceToY(st[i])); ctx.stroke(); }
+        }
+      });
+
+      // Paper Position Line
+      if (state.paperPos && state.paperPos.symbol === state.currentSymbol.symbol) {
+        const py = priceToY(state.paperPos.entry), col = state.paperPos.side === 'BUY' ? '#2962ff' : '#f23645';
+        ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.setLineDash([5, 3]); ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(chartW, py); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = col; ctx.fillRect(10, py - 10, 128, 18); ctx.fillStyle = '#fff'; ctx.font = 'bold 10px "JetBrains Mono", monospace'; ctx.textAlign = 'left'; ctx.fillText(`${state.paperPos.side} @ ${fmtPrice(state.paperPos.entry)}`, 15, py + 2.5);
+      }
+
+      // Drawings
+      if (!state.hideDrawings) {
+        getCurrentDrawings().forEach(d => drawUserShape(d, chartW));
+        if (state.activeBrushPoints && state.activeBrushPoints.length > 1) {
+          drawUserShape({ type: state.activeTool, color: DRAW_COLORS[state.drawColorIdx], pts: state.activeBrushPoints }, chartW, true);
+        } else if (state.pendingPoint && state.mouse.inside && state.mouse.x < chartW && state.mouse.y < mainTop + mainH) {
+          drawUserShape({ type: state.activeTool, color: DRAW_COLORS[state.drawColorIdx], p1: state.pendingPoint, p2: getSnappedPoint(state.mouse.x, state.mouse.y) }, chartW, true);
+        }
+      }
+
+      // Zoom Box Preview
+      if (state.zoomBoxStart && state.mouse.inside) {
+        ctx.fillStyle = 'rgba(41, 98, 255, 0.18)'; ctx.strokeStyle = '#2962ff'; ctx.lineWidth = 1;
+        ctx.fillRect(Math.min(state.zoomBoxStart.x, state.mouse.x), 0, Math.abs(state.mouse.x - state.zoomBoxStart.x), mainTop + mainH);
+        ctx.strokeRect(Math.min(state.zoomBoxStart.x, state.mouse.x), 0, Math.abs(state.mouse.x - state.zoomBoxStart.x), mainTop + mainH);
+      }
+
+      const lastC = data[data.length - 1], lastY = priceToY(lastC.close), lastColor = lastC.close >= lastC.open ? '#089981' : '#f23645';
+      ctx.setLineDash([2, 2]); ctx.strokeStyle = lastColor; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, lastY); ctx.lineTo(chartW, lastY); ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore();
+
+      axisTags.forEach(t => drawRightAxisTag(t.y, t.txt, t.col, chartW, rightAxisW));
+      drawRightAxisTag(lastY, fmtPrice(lastC.close), lastColor, chartW, rightAxisW);
+
+      // Sub-Panes
+      subInds.forEach((ind, idx) => {
+        const pTop = mainTop + mainH + idx * subPaneH, pH = subPaneH;
+        ctx.strokeStyle = '#2a2e39'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, pTop + 0.5); ctx.lineTo(W, pTop + 0.5); ctx.stroke();
+        ctx.fillStyle = '#9598a1'; ctx.font = '10px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(ind.name, 8, pTop + 13);
+        ctx.save(); ctx.beginPath(); ctx.rect(0, pTop + 1, chartW, pH - 2); ctx.clip();
+        if (ind.type === 'macd') {
+          const { macd, signal, hist } = calcMACD(data); let mn = Infinity, mx = -Infinity;
+          for (let i = startIdx; i <= endIdx; i++) [macd[i], signal[i], hist[i]].forEach(v => { if (v != null) { if (v < mn) mn = v; if (v > mx) mx = v; } });
+          const bnd = Math.max(Math.abs(mn), Math.abs(mx), 0.001) * 1.15, zY = pTop + 14 + 0.5 * (pH - 20), bw = Math.max(1.5, barW * 0.6);
+          for (let i = startIdx; i <= endIdx; i++) { if (hist[i] == null) continue; const y = pTop + 14 + (1 - (hist[i] + bnd) / (2 * bnd)) * (pH - 20); ctx.fillStyle = hist[i] >= 0 ? 'rgba(8,153,129,0.65)' : 'rgba(242,54,69,0.65)'; ctx.fillRect(indexToX(i) - bw / 2, Math.min(y, zY), bw, Math.abs(y - zY)); }
+          drawSubLine(macd, startIdx, endIdx, -bnd, bnd, pTop + 14, pH - 20, '#2962ff'); drawSubLine(signal, startIdx, endIdx, -bnd, bnd, pTop + 14, pH - 20, '#f97316');
+          ctx.restore();
+          if (macd[endIdx] != null) drawRightAxisTag(pTop + 20, macd[endIdx].toFixed(1), '#2962ff', chartW, rightAxisW);
+          if (signal[endIdx] != null) drawRightAxisTag(pTop + 40, signal[endIdx].toFixed(1), '#f97316', chartW, rightAxisW);
+          return;
+        } else if (ind.type === 'rsi') {
+          const rsi = calcRSI(data, ind.period || 14), y70 = pTop + 14 + 0.3 * (pH - 20), y30 = pTop + 14 + 0.7 * (pH - 20);
+          ctx.fillStyle = 'rgba(168,85,247,0.08)'; ctx.fillRect(0, y70, chartW, y30 - y70);
+          drawSubLine(rsi, startIdx, endIdx, 0, 100, pTop + 14, pH - 20, ind.color); ctx.restore();
+          if (rsi[endIdx] != null) drawRightAxisTag(pTop + 26, rsi[endIdx].toFixed(1), ind.color, chartW, rightAxisW);
+          return;
+        } else if (ind.type === 'stoch') {
+          const { k, d } = calcStoch(data, ind.period || 14);
+          drawSubLine(k, startIdx, endIdx, 0, 100, pTop + 14, pH - 20, '#38bdf8'); drawSubLine(d, startIdx, endIdx, 0, 100, pTop + 14, pH - 20, '#f97316');
+        } else if (ind.type === 'atr') {
+          const atr = calcATR(data, ind.period || 14); let mn = Infinity, mx = -Infinity;
+          for (let i = startIdx; i <= endIdx; i++) if (atr[i] != null) { if (atr[i] < mn) mn = atr[i]; if (atr[i] > mx) mx = atr[i]; }
+          drawSubLine(atr, startIdx, endIdx, mn * 0.9, mx * 1.1, pTop + 14, pH - 20, ind.color);
+        }
+        ctx.restore();
+      });
+
+      // Crosshair
+      if (state.mouse.inside && state.mouse.x >= 0 && state.mouse.x <= chartW && state.mouse.y >= 0 && state.mouse.y <= H - bottomAxisH && state.activeTool !== 'arrow') {
+        const hoverIdx = Math.max(0, Math.min(data.length - 1, xToIndex(state.mouse.x))), snapX = indexToX(hoverIdx);
+        ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(149,152,161,0.55)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(Math.round(snapX) + 0.5, 0); ctx.lineTo(Math.round(snapX) + 0.5, H - bottomAxisH);
+        ctx.moveTo(0, Math.round(state.mouse.y) + 0.5); ctx.lineTo(chartW, Math.round(state.mouse.y) + 0.5); ctx.stroke(); ctx.setLineDash([]);
+        if (state.mouse.y >= mainTop && state.mouse.y <= mainTop + mainH) drawRightAxisTag(state.mouse.y, fmtPrice(yToPrice(state.mouse.y)), '#363a45', chartW, rightAxisW);
+        const tStr = fmtTime(data[hoverIdx].time, state.timeframe), pw = Math.max(76, tStr.length * 6.5 + 12);
+        ctx.fillStyle = '#363a45'; ctx.fillRect(snapX - pw / 2, H - bottomAxisH + 2, pw, 19);
+        ctx.fillStyle = '#fff'; ctx.font = '10px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.fillText(tStr, snapX, H - 9);
+        updateOhlcLegend(data[hoverIdx]);
+      } else updateOhlcLegend(data[data.length - 1]);
+    }
+
+    function drawLineSeries(arr, s, e, col, w) { ctx.beginPath(); let st = false; for (let i = s; i <= e; i++) { if (arr[i] == null) continue; const x = indexToX(i), y = priceToY(arr[i]); if (!st) { ctx.moveTo(x, y); st = true; } else ctx.lineTo(x, y); } ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); }
+    function drawSubLine(arr, s, e, mn, mx, top, h, col) { ctx.beginPath(); let st = false; const r = Math.max(1e-9, mx - mn); for (let i = s; i <= e; i++) { if (arr[i] == null) continue; const x = indexToX(i), y = top + (1 - (arr[i] - mn) / r) * h; if (!st) { ctx.moveTo(x, y); st = true; } else ctx.lineTo(x, y); } ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.stroke(); }
+
+    function getSnappedPoint(x, y) {
+      const idx = Math.max(0, Math.min(state.candles.length - 1, xToIndex(x)));
+      let price = yToPrice(y);
+      if (state.magnetMode && state.candles[idx]) {
+        const c = state.candles[idx];
+        price = [c.high, c.low, c.open, c.close].reduce((b, cur) => Math.abs(cur - price) < Math.abs(b - price) ? cur : b, c.high);
+      }
+      return { idx, price };
+    }
+
+    function drawUserShape(d, chartW, isPreview = false) {
+      ctx.save();
+      ctx.strokeStyle = d.color || '#f23645'; ctx.fillStyle = d.color || '#f23645';
+      ctx.lineWidth = d.type === 'highlighter' ? 12 : (d.type === 'brush' ? (d.width || state.brushWidth) : (isPreview ? 1.5 : 2));
+      if (d.type === 'highlighter') ctx.globalAlpha = 0.28;
+      if (isPreview && d.type !== 'brush' && d.type !== 'highlighter') ctx.setLineDash([4, 3]);
+
+      if ((d.type === 'brush' || d.type === 'highlighter') && d.pts && d.pts.length > 1) {
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath();
+        d.pts.forEach((pt, i) => { const x = indexToX(pt.idx), y = priceToY(pt.price); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+        ctx.stroke();
+      } else if (d.type === 'hline') {
+        const y = priceToY(d.p1.price); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(chartW, y); ctx.stroke();
+        ctx.font = '10px "JetBrains Mono", monospace'; ctx.fillText(fmtPrice(d.p1.price), 8, y - 4);
+      } else if (d.type === 'hray') {
+        const x = indexToX(d.p1.idx), y = priceToY(d.p1.price); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(chartW, y); ctx.stroke(); drawDot(x, y, d.color);
+      } else if (d.type === 'vline') {
+        const x = indexToX(d.p1.idx); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, layoutMetrics.mainTop + layoutMetrics.mainH); ctx.stroke();
+      } else if (d.type === 'trendline' && d.p2) {
+        const x1 = indexToX(d.p1.idx), y1 = priceToY(d.p1.price), x2 = indexToX(d.p2.idx), y2 = priceToY(d.p2.price);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); drawDot(x1, y1, d.color); drawDot(x2, y2, d.color);
+      } else if (d.type === 'arrowmark' && d.p2) {
+        const x1 = indexToX(d.p1.idx), y1 = priceToY(d.p1.price), x2 = indexToX(d.p2.idx), y2 = priceToY(d.p2.price);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - 10 * Math.cos(ang - 0.45), y2 - 10 * Math.sin(ang - 0.45)); ctx.lineTo(x2 - 10 * Math.cos(ang + 0.45), y2 - 10 * Math.sin(ang + 0.45)); ctx.closePath(); ctx.fill();
+      } else if (d.type === 'channel' && d.p2) {
+        const x1 = indexToX(d.p1.idx), y1 = priceToY(d.p1.price), x2 = indexToX(d.p2.idx), y2 = priceToY(d.p2.price), off = 42;
+        ctx.fillStyle = hexToRgba(d.color, 0.12);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x2, y2 - off); ctx.lineTo(x1, y1 - off); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.moveTo(x1, y1 - off); ctx.lineTo(x2, y2 - off); ctx.stroke();
+      } else if (d.type === 'ray' && d.p2) {
+        const x1 = indexToX(d.p1.idx), y1 = priceToY(d.p1.price), x2 = indexToX(d.p2.idx), y2 = priceToY(d.p2.price);
+        const dx = x2 - x1, dy = y2 - y1, m = Math.abs(dx) > 0.1 ? (chartW - x1) / dx : 1;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(m > 0 ? chartW : x2, m > 0 ? y1 + dy * m : y2); ctx.stroke(); drawDot(x1, y1, d.color);
+      } else if (d.type === 'rect' && d.p2) {
+        const x1 = indexToX(d.p1.idx), y1 = priceToY(d.p1.price), x2 = indexToX(d.p2.idx), y2 = priceToY(d.p2.price);
+        ctx.fillStyle = hexToRgba(d.color, 0.16); ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+      } else if (d.type === 'ellipse' && d.p2) {
+        const x1 = indexToX(d.p1.idx), y1 = priceToY(d.p1.price), x2 = indexToX(d.p2.idx), y2 = priceToY(d.p2.price);
+        ctx.fillStyle = hexToRgba(d.color, 0.14); ctx.beginPath(); ctx.ellipse((x1 + x2) / 2, (y1 + y2) / 2, Math.abs(x2 - x1) / 2, Math.abs(y2 - y1) / 2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if ((d.type === 'longpos' || d.type === 'shortpos') && d.p2) {
+        // TradingView Iconic Long / Short Risk-Reward Box!
+        const x1 = indexToX(d.p1.idx), yEntry = priceToY(d.p1.price), x2 = Math.max(indexToX(d.p2.idx), x1 + 95);
+        const targetP = d.p2.price;
+        const diff = Math.abs(targetP - d.p1.price) || d.p1.price * 0.015;
+        const isLong = d.type === 'longpos';
+        const tpP = isLong ? d.p1.price + diff : d.p1.price - diff;
+        const slP = isLong ? d.p1.price - diff * 0.5 : d.p1.price + diff * 0.5;
+        const yTp = priceToY(tpP), ySl = priceToY(slP), w = x2 - x1;
+        // Profit zone (green)
+        ctx.fillStyle = 'rgba(8, 153, 129, 0.24)'; ctx.fillRect(x1, Math.min(yEntry, yTp), w, Math.abs(yTp - yEntry));
+        // Stop loss zone (red)
+        ctx.fillStyle = 'rgba(242, 54, 69, 0.24)'; ctx.fillRect(x1, Math.min(yEntry, ySl), w, Math.abs(ySl - yEntry));
+        // Entry line
+        ctx.strokeStyle = '#9598a1'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x1, yEntry); ctx.lineTo(x2, yEntry); ctx.stroke();
+        ctx.fillStyle = '#089981'; ctx.font = 'bold 10px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+        ctx.fillText(`Target: ${fmtPrice(tpP)} (R:R 2.0)`, x1 + 5, isLong ? yTp + 12 : yTp - 4);
+        ctx.fillStyle = '#f23645'; ctx.fillText(`Stop: ${fmtPrice(slP)}`, x1 + 5, isLong ? ySl - 4 : ySl + 12);
+      } else if ((d.type === 'fib' || d.type === 'fibext') && d.p2) {
+        const lx = Math.min(indexToX(d.p1.idx), indexToX(d.p2.idx)), rx = Math.max(indexToX(d.p1.idx), indexToX(d.p2.idx), lx + 120), diff = d.p2.price - d.p1.price;
+        const lvls = d.type === 'fibext' ? [0, 0.618, 1, 1.272, 1.618, 2.618] : [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+        const cols = ['#787b86', '#f23645', '#f59e0b', '#089981', '#22d3ee', '#2962ff', '#a855f7'];
+        lvls.forEach((lvl, i) => {
+          const p = d.p2.price - diff * lvl, y = priceToY(p);
+          ctx.strokeStyle = cols[i % cols.length]; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(lx, y); ctx.lineTo(rx, y); ctx.stroke();
+          ctx.fillStyle = cols[i % cols.length]; ctx.font = '10px "JetBrains Mono", monospace'; ctx.fillText(`${(lvl * 100).toFixed(1)}% (${fmtPrice(p)})`, lx + 4, y - 3);
+        });
+      } else if (d.type === 'measure' && d.p2) {
+        const x1 = indexToX(d.p1.idx), y1 = priceToY(d.p1.price), x2 = indexToX(d.p2.idx), y2 = priceToY(d.p2.price);
+        const diff = d.p2.price - d.p1.price, pct = (diff / Math.max(1e-9, d.p1.price)) * 100, bars = Math.abs(d.p2.idx - d.p1.idx), col = diff >= 0 ? '#089981' : '#f23645';
+        ctx.fillStyle = hexToRgba(col, 0.18); ctx.strokeStyle = col; ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+        const lbl = `${diff >= 0 ? '+' : ''}${fmtPrice(diff)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%) · ${bars} bars`, lx = (x1 + x2) / 2, ly = Math.min(y1, y2) - 8, tw = ctx.measureText(lbl).width + 12;
+        ctx.fillStyle = col; ctx.fillRect(lx - tw / 2, ly - 13, tw, 17); ctx.fillStyle = '#fff'; ctx.font = 'bold 10px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.fillText(lbl, lx, ly - 1);
+      } else if (d.type === 'text' || d.type === 'callout' || d.type === 'pricelabel') {
+        const x = indexToX(d.p1.idx), y = priceToY(d.p1.price);
+        const label = d.type === 'pricelabel' ? fmtPrice(d.p1.price) : (d.text || 'Note');
+        ctx.font = 'bold 12px Inter, sans-serif'; const tw = ctx.measureText(label).width + 14;
+        if (d.type === 'callout' || d.type === 'pricelabel') {
+          ctx.fillStyle = d.type === 'pricelabel' ? d.color : 'rgba(24,27,36,0.95)'; ctx.strokeStyle = d.color;
+          ctx.fillRect(x, y - 18, tw, 22); ctx.strokeRect(x, y - 18, tw, 22);
+          ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(label, x + 7, y - 3);
+        } else {
+          ctx.fillStyle = d.color || '#f23645'; ctx.textAlign = 'left'; ctx.fillText(label, x, y);
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawDot(x, y, c) { ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fillStyle = '#131722'; ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.stroke(); }
+    function hexToRgba(hex, a) { const h = (hex || '#2962ff').replace('#', ''); return `rgba(${parseInt(h.slice(0, 2), 16) || 41},${parseInt(h.slice(2, 4), 16) || 98},${parseInt(h.slice(4, 6), 16) || 255},${a})`; }
+    function getCurrentDrawings() { const k = state.currentSymbol.symbol; if (!state.drawingsBySymbol[k]) state.drawingsBySymbol[k] = []; return state.drawingsBySymbol[k]; }
+    function updateDrawCountBadge() { const n = getCurrentDrawings().length, b = document.getElementById('draw-count-badge'); b.textContent = n; b.classList.toggle('hidden', n === 0); }
+
+    // Split Chart Renderer
+    function renderSplitChart() {
+      const sc = document.getElementById('split-canvas'), wrap = document.getElementById('split-canvas-wrapper');
+      if (!wrap || !state.splitOpen || !state.splitCandles.length) return;
+      const W = wrap.clientWidth, H = wrap.clientHeight; if (W <= 0 || H <= 0) return;
+      const dpr = window.devicePixelRatio || 1; sc.width = Math.floor(W * dpr); sc.height = Math.floor(H * dpr);
+      const sctx = sc.getContext('2d'); sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sctx.fillStyle = '#131722'; sctx.fillRect(0, 0, W, H);
+      const data = state.splitCandles.slice(-85), rW = 62, cW = W - rW, top = 20, cH = H - 36;
+      let mn = Infinity, mx = -Infinity; data.forEach(c => { if (c.low < mn) mn = c.low; if (c.high > mx) mx = c.high; });
+      const pd = (mx - mn) * 0.1 || 1; mn -= pd; mx += pd;
+      const p2y = p => top + (1 - (p - mn) / (mx - mn)) * cH, bw = cW / data.length;
+      sctx.strokeStyle = '#1d2230';
+      for (let i = 0; i <= 5; i++) { const y = top + (cH / 5) * i; sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(cW, y); sctx.stroke(); sctx.fillStyle = '#787b86'; sctx.font = '10px "JetBrains Mono", monospace'; sctx.fillText((mx - ((mx - mn) / 5) * i).toFixed(2), cW + 5, y + 3); }
+      data.forEach((c, i) => { const x = (i + 0.5) * bw, col = c.close >= c.open ? '#089981' : '#f23645'; sctx.strokeStyle = col; sctx.fillStyle = col; sctx.beginPath(); sctx.moveTo(x, p2y(c.high)); sctx.lineTo(x, p2y(c.low)); sctx.stroke(); const yO = p2y(c.open), yC = p2y(c.close); sctx.fillRect(x - bw * 0.34, Math.min(yO, yC), Math.max(1.5, bw * 0.68), Math.max(1, Math.abs(yC - yO))); });
+      const last = data[data.length - 1], ly = p2y(last.close); sctx.fillStyle = last.close >= last.open ? '#089981' : '#f23645'; sctx.fillRect(cW + 1, ly - 9, rW - 2, 18); sctx.fillStyle = '#fff'; sctx.font = 'bold 10px "JetBrains Mono", monospace'; sctx.fillText(last.close.toFixed(2), cW + 4, ly + 3.5);
+    }
+    async function loadSplitSymbol(code) {
+      if (code === 'BTCUSDT' || code === 'SOLUSDT') { try { state.splitCandles = await fetchBinanceCandles(code, state.timeframe); renderSplitChart(); return; } catch (e) {} }
+      const p = code.includes('55500') ? 412.5 : (code.includes('CE') ? 548.2 : (code.includes('PE') ? 426.8 : 25696.95));
+      state.splitCandles = generateSyntheticCandles({ symbol: code, price: p, isOption: code.startsWith('OPT_') }, state.timeframe, 140); renderSplitChart();
+    }
+
+    // =========================================================================
+    // 5. PREMIUM RIGHT PANEL (WATCHLIST + ALERTS + OBJECT TREE + CALENDAR)
+    // =========================================================================
+    function renderRightPanel() {
+      const listEl = document.getElementById('sidebar-list');
+      const titleEl = document.getElementById('right-panel-title');
+      const countEl = document.getElementById('right-panel-count');
+      const isMarket = ['watchlist', 'favourites', 'gainers', 'losers'].includes(state.rightRailMode);
+
+      document.getElementById('market-subtabs').classList.toggle('hidden', !isMarket);
+      document.getElementById('sidebar-filter-bar').classList.toggle('hidden', !isMarket);
+      document.getElementById('sidebar-table-head').classList.toggle('hidden', !isMarket);
+
+      if (state.rightRailMode === 'alerts') {
+        titleEl.textContent = 'Price Alerts'; countEl.textContent = state.alerts.length;
+        listEl.innerHTML = `
+          <div class="p-2 bg-[#161a25] rounded-lg border border-[#2a2e39] mb-2 space-y-2">
+            <div class="text-[11px] font-semibold text-white">New Alert for ${state.currentSymbol.symbol}</div>
+            <div class="flex gap-1.5">
+              <select id="alert-cond" class="bg-[#0f131d] border border-[#2a2e39] rounded px-1.5 py-1 text-xs text-white"><option value="Above">Above</option><option value="Below">Below</option></select>
+              <input id="alert-price" type="number" step="0.5" value="${Math.round(state.currentSymbol.price * 1.005)}" class="flex-1 bg-[#0f131d] border border-[#2a2e39] rounded px-2 py-1 text-xs text-white font-mono-num" />
+              <button id="btn-create-alert" class="px-2.5 py-1 rounded bg-[#2962ff] text-white text-xs font-semibold">Add</button>
+            </div>
+          </div>
+          ${state.alerts.map(a => `
+            <div class="flex items-center justify-between px-2.5 py-2 rounded bg-[#161a25] border border-[#242834] text-xs">
+              <div><div class="font-bold text-white">${a.symbol}</div><div class="text-[10px] text-[#9598a1]">Crossing ${a.cond} <b class="text-[#5b9cf6] font-mono-num">${fmtPrice(a.price, 2)}</b></div></div>
+              <button data-del-alert="${a.id}" class="text-[#787b86] hover:text-[#f23645] text-xs px-1">×</button>
+            </div>
+          `).join('')}
+        `;
+        document.getElementById('btn-create-alert').addEventListener('click', () => {
+          const cond = document.getElementById('alert-cond').value, price = parseFloat(document.getElementById('alert-price').value);
+          if (!isNaN(price)) { state.alerts.unshift({ id: Date.now(), symbol: state.currentSymbol.symbol, cond, price, active: true }); persistState(); renderRightPanel(); showToast(`Alert set: ${state.currentSymbol.symbol} ${cond} ${price}`); }
+        });
+        listEl.querySelectorAll('[data-del-alert]').forEach(b => b.addEventListener('click', () => { state.alerts = state.alerts.filter(a => a.id !== +b.getAttribute('data-del-alert')); persistState(); renderRightPanel(); }));
+        return;
+      }
+
+      if (state.rightRailMode === 'objects') {
+        const drawings = getCurrentDrawings();
+        titleEl.textContent = 'Object Tree'; countEl.textContent = state.indicators.length + drawings.length;
+        listEl.innerHTML = `
+          <div class="text-[10px] uppercase tracking-wider text-[#787b86] px-2 py-1 font-semibold">Indicators (${state.indicators.length})</div>
+          ${state.indicators.map(ind => `
+            <div class="flex items-center justify-between px-2.5 py-1.5 rounded hover:bg-[#1e222d] text-xs">
+              <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full" style="background:${ind.color}"></span><span class="text-[#d1d4dc]">${ind.name}</span></div>
+              <button data-obj-ind="${ind.id}" class="text-[#787b86] hover:text-[#f23645]">×</button>
+            </div>
+          `).join('')}
+          <div class="text-[10px] uppercase tracking-wider text-[#787b86] px-2 pt-3 pb-1 font-semibold">Drawings on ${state.currentSymbol.symbol} (${drawings.length})</div>
+          ${drawings.length === 0 ? '<div class="px-2.5 py-2 text-[11px] text-[#787b86]">No drawings yet. Pick any tool on the left sidebar.</div>' : drawings.map((d, i) => `
+            <div class="flex items-center justify-between px-2.5 py-1.5 rounded hover:bg-[#1e222d] text-xs">
+              <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full" style="background:${d.color}"></span><span class="text-[#d1d4dc] capitalize">${d.type}${d.text ? `: ${d.text}` : ''}</span></div>
+              <button data-obj-draw="${i}" class="text-[#787b86] hover:text-[#f23645]">×</button>
+            </div>
+          `).join('')}
+        `;
+        listEl.querySelectorAll('[data-obj-ind]').forEach(b => b.addEventListener('click', () => { state.indicators = state.indicators.filter(i => i.id !== b.getAttribute('data-obj-ind')); renderActiveIndicatorsStrip(); renderRightPanel(); renderChart(); }));
+        listEl.querySelectorAll('[data-obj-draw]').forEach(b => b.addEventListener('click', () => { drawings.splice(+b.getAttribute('data-obj-draw'), 1); persistState(); updateDrawCountBadge(); renderRightPanel(); renderChart(); }));
+        return;
+      }
+
+      if (state.rightRailMode === 'calendar') {
+        titleEl.textContent = 'Expiry & Macro'; countEl.textContent = '5';
+        const evs = [
+          { dt: 'Dec 10', title: 'NSE Weekly Nifty Expiry', tag: 'F&O', col: '#2962ff' },
+          { dt: 'Dec 18', title: 'US Fed FOMC Rate Decision', tag: 'HIGH', col: '#f23645' },
+          { dt: 'Dec 29', title: 'BankNifty Monthly Expiry', tag: 'F&O', col: '#f59e0b' },
+          { dt: 'Jan 25', title: "BankNifty Jan '27 Expiry", tag: 'F&O', col: '#089981' },
+          { dt: 'Feb 01', title: 'India Union Budget Day', tag: 'HIGH', col: '#f23645' }
+        ];
+        listEl.innerHTML = evs.map(e => `
+          <div class="px-2.5 py-2.5 rounded bg-[#161a25] border border-[#242834] flex items-center justify-between">
+            <div><div class="text-xs font-semibold text-white">${e.title}</div><div class="text-[10px] text-[#787b86]">${e.dt}</div></div>
+            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded" style="background:${hexToRgba(e.col, 0.2)};color:${e.col}">${e.tag}</span>
+          </div>
+        `).join('');
+        return;
+      }
+
+      // Market Lists (Grouped Collapsible Watchlist OR Top 25 Gainers / Losers — Premium 2-Line Card Layout)
+      const q = document.getElementById('sidebar-search').value.trim().toLowerCase();
+      const cat = document.getElementById('watchlist-category').value;
+      const source = state.rightTab === 'favourites' ? FAVOURITE_SYMBOLS : (state.rightTab === 'gainers' ? TOP_GAINERS : (state.rightTab === 'losers' ? TOP_LOSERS : BASE_SYMBOLS));
+      titleEl.textContent = state.rightTab === 'favourites' ? 'My Favourites' : (state.rightTab === 'gainers' ? 'NSE Top 25 Gainers' : (state.rightTab === 'losers' ? 'NSE Top 25 Losers' : 'Watchlist'));
+
+      const filtered = source.filter(i => {
+        if (state.rightTab === 'watchlist' && cat !== 'all' && i.category !== cat) return false;
+        if (state.flagFilterOnly && !state.flaggedSymbols.has(i.symbol)) return false;
+        if (q && !i.symbol.toLowerCase().includes(q) && !i.name.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      countEl.textContent = filtered.length;
+
+      function buildPremiumRow(item) {
+        const active = item.symbol === state.currentSymbol.symbol;
+        const up = item.pct >= 0;
+        const col = up ? 'text-[#089981]' : 'text-[#f23645]';
+        const isFlagged = state.flaggedSymbols.has(item.symbol);
+        const statusDot = item.isLiveCrypto
+          ? '<span class="w-1.5 h-1.5 rounded-full bg-[#089981] inline-block ml-1 shrink-0" title="Live Binance"></span>'
+          : '<span class="text-[8px] font-bold text-[#f59e0b] ml-1 shrink-0">D</span>';
+        return `
+          <div data-sym="${item.symbol}" class="sym-row flex items-center justify-between gap-2 px-1.5 py-1.5 cursor-pointer transition rounded-md ${active ? 'wl-row-active' : 'hover:bg-[#1a1f2c] border border-transparent'}">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+              <button data-flag-sym="${item.symbol}" class="flag-btn shrink-0 w-2 flex items-center justify-center" title="Flag symbol">
+                <span class="flag-ribbon ${isFlagged ? 'bg-[#f23645]' : 'bg-transparent hover:bg-[#434651]'}"></span>
+              </button>
+              <div class="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0 shadow-sm" style="background:${item.badgeBg || '#2962ff'}">${item.badgeTxt || item.symbol.slice(0, 2)}</div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center text-xs font-semibold text-white leading-tight">
+                  <span class="truncate">${item.symbol.replace('USDT', 'USD')}</span>${statusDot}
+                </div>
+                <div class="text-[10px] text-[#787b86] truncate leading-tight mt-0.5">${item.name}</div>
+              </div>
+            </div>
+            <div class="text-right font-mono-num shrink-0">
+              <div class="text-xs font-semibold text-[#e2e8f0] leading-tight">${fmtPrice(item.price, item.decimals)}</div>
+              <div class="text-[10px] ${col} font-medium leading-tight mt-0.5">${up ? '+' : '−'}${Math.abs(item.change).toFixed(item.decimals > 2 ? 2 : 2)} &nbsp;${up ? '+' : '−'}${Math.abs(item.pct).toFixed(2)}%</div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.rightTab === 'watchlist' && !q && cat === 'all') {
+        let html = '';
+        WATCHLIST_SECTIONS.forEach(sec => {
+          const items = filtered.filter(i => i.section === sec.id);
+          if (!items.length) return;
+          const isCollapsed = state.collapsedSections.has(sec.id);
+          html += `
+            <div class="pt-1">
+              <button data-sec-toggle="${sec.id}" class="w-full flex items-center justify-between px-2 py-1 text-[10px] font-bold tracking-wider text-[#787b86] hover:text-[#d1d4dc] uppercase transition">
+                <span class="flex items-center gap-1.5">
+                  <span>${isCollapsed ? '▸' : '▾'}</span>
+                  <span>${sec.label}</span>
+                </span>
+                <span class="font-mono-num text-[9px] text-[#5d606b]">${items.length}</span>
+              </button>
+              <div class="${isCollapsed ? 'hidden' : 'space-y-0.5'}">
+                ${items.map(buildPremiumRow).join('')}
+              </div>
+            </div>
+          `;
+        });
+        listEl.innerHTML = html;
+        listEl.querySelectorAll('[data-sec-toggle]').forEach(btn => btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-sec-toggle');
+          if (state.collapsedSections.has(id)) state.collapsedSections.delete(id);
+          else state.collapsedSections.add(id);
+          renderRightPanel();
+        }));
+      } else {
+        listEl.innerHTML = filtered.map(buildPremiumRow).join('');
+      }
+
+      listEl.querySelectorAll('.flag-btn').forEach(btn => btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const s = btn.getAttribute('data-flag-sym');
+        if (state.flaggedSymbols.has(s)) state.flaggedSymbols.delete(s); else state.flaggedSymbols.add(s);
+        persistState(); renderRightPanel();
+      }));
+
+      listEl.querySelectorAll('.sym-row').forEach(r => r.addEventListener('click', () => {
+        const found = source.find(s => s.symbol === r.getAttribute('data-sym'));
+        if (found) selectSymbol(found);
+      }));
+    }
+
+    // =========================================================================
+    // 6. FLYOUT SUB-MENU ENGINE & PAPER TRADING
+    // =========================================================================
+    function openToolFlyout(groupKey, anchorBtn) {
+      const fly = document.getElementById('tool-flyout');
+      const items = TOOL_FLYOUT_GROUPS[groupKey];
+      if (!items) return;
+      const rect = anchorBtn.getBoundingClientRect();
+      fly.style.top = Math.min(window.innerHeight - items.length * 36 - 20, rect.top) + 'px';
+      fly.innerHTML = items.map(it => `
+        <button data-fly-tool="${it.id}" data-fly-group="${groupKey}" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded text-xs hover:bg-[#2a2e39] transition ${state.activeTool === it.id ? 'text-[#5b9cf6] bg-[#2962ff]/15 font-semibold' : 'text-[#d1d4dc]'}">
+          <span class="flex items-center gap-2"><i data-lucide="${it.icon}" class="w-3.5 h-3.5"></i>${it.name}</span>
+          ${it.key ? `<span class="text-[10px] text-[#787b86]">${it.key}</span>` : ''}
+        </button>
+      `).join('');
+      fly.classList.remove('hidden');
+      lucide.createIcons();
+
+      fly.querySelectorAll('[data-fly-tool]').forEach(btn => btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const tid = btn.getAttribute('data-fly-tool');
+        setActiveTool(tid);
+        fly.classList.add('hidden');
+      }));
+    }
+
+    function setActiveTool(tool) {
+      state.activeTool = tool; state.pendingPoint = null; state.activeBrushPoints = null; state.zoomBoxStart = null;
+      document.querySelectorAll('.tool-btn').forEach(b => {
+        const grp = b.getAttribute('data-group');
+        const direct = b.getAttribute('data-tool') === tool;
+        const inGrp = grp && TOOL_FLYOUT_GROUPS[grp] && TOOL_FLYOUT_GROUPS[grp].some(i => i.id === tool);
+        b.classList.toggle('tv-btn-active', direct || inGrp);
+        b.classList.toggle('text-[#9598a1]', !(direct || inGrp));
+      });
+      document.getElementById('brush-style-bar').classList.toggle('hidden', !['brush', 'highlighter'].includes(tool));
+      if (['crosshair', 'dot', 'arrow'].includes(tool)) document.getElementById('draw-hint').classList.add('hidden');
+      else showDrawHint(`Tool: ${tool.toUpperCase()} — ${['brush', 'highlighter', 'zoombox'].includes(tool) ? 'click & drag on chart' : 'click on chart'}`);
+    }
+
+    function executePaperTrade(side) {
+      const p = state.currentSymbol.price, sym = state.currentSymbol.symbol;
+      if (state.paperPos && state.paperPos.symbol === sym && state.paperPos.side !== side) {
+        const diff = state.paperPos.side === 'BUY' ? (p - state.paperPos.entry) : (state.paperPos.entry - p);
+        state.realizedPnl += diff * state.paperPos.qty; state.paperPos = null;
+        showToast(`Closed ${sym} paper trade (${diff >= 0 ? '+' : ''}₹${(diff * 15).toFixed(2)})`);
+      } else { state.paperPos = { side, entry: p, qty: 15, symbol: sym }; showToast(`Paper ${side} 1 Lot ${sym} @ ${fmtPrice(p)}`); }
+      updatePaperPnlUI(); renderChart();
+    }
+    function updatePaperPnlUI() {
+      let un = 0; const b = document.getElementById('paper-pos-badge');
+      if (state.paperPos && state.paperPos.symbol === state.currentSymbol.symbol) {
+        un = (state.paperPos.side === 'BUY' ? (state.currentSymbol.price - state.paperPos.entry) : (state.paperPos.entry - state.currentSymbol.price)) * state.paperPos.qty;
+        b.textContent = `${state.paperPos.side} 15 · ${un >= 0 ? '+' : ''}₹${un.toFixed(0)}`; b.classList.remove('hidden');
+      } else b.classList.add('hidden');
+      const tot = state.realizedPnl + un, el = document.getElementById('paper-pnl-val');
+      el.textContent = `${tot >= 0 ? '+' : ''}₹${tot.toFixed(2)}`;
+      el.className = `font-semibold ${tot > 0 ? 'text-[#089981]' : (tot < 0 ? 'text-[#f23645]' : 'text-[#d1d4dc]')}`;
+    }
+    function updateOhlcLegend(c) {
+      if (!c) return;
+      const col = c.close >= c.open ? 'text-[#089981]' : 'text-[#f23645]', diff = c.close - c.open, pct = (diff / Math.max(1e-9, c.open)) * 100;
+      document.getElementById('legend-ohlc').innerHTML = `<span>O <b class="${col}">${fmtPrice(c.open)}</b></span><span>H <b class="${col}">${fmtPrice(c.high)}</b></span><span>L <b class="${col}">${fmtPrice(c.low)}</b></span><span>C <b class="${col}">${fmtPrice(c.close)}</b></span><span class="${col} font-semibold">${diff >= 0 ? '+' : ''}${fmtPrice(diff)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)</span>`;
+    }
+    function renderActiveIndicatorsStrip() {
+      const strip = document.getElementById('active-indicators-strip');
+      document.getElementById('indicator-count-badge').textContent = state.indicators.length;
+      strip.innerHTML = state.indicators.map(i => `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#181b24]/90 border border-[#2a2e39] text-[10px] text-[#d1d4dc]"><span class="w-2 h-2 rounded-full" style="background:${i.color}"></span><span>${i.name}</span><button data-remove-ind="${i.id}" class="text-[#787b86] hover:text-[#f23645] ml-0.5">×</button></span>`).join('');
+      strip.querySelectorAll('[data-remove-ind]').forEach(btn => btn.addEventListener('click', e => { e.stopPropagation(); state.indicators = state.indicators.filter(i => i.id !== btn.getAttribute('data-remove-ind')); renderActiveIndicatorsStrip(); renderChart(); }));
+    }
+    function updateSymbolInspector() {
+      const s = state.currentSymbol;
+      document.getElementById('top-symbol-name').textContent = s.symbol; document.getElementById('top-symbol-badge').textContent = s.exchange;
+      document.getElementById('legend-title').textContent = s.name; document.getElementById('legend-tf-exch').textContent = `${state.timeframe} · ${s.exchange}`;
+      document.getElementById('sell-btn-price').textContent = fmtPrice(s.price, s.decimals); document.getElementById('buy-btn-price').textContent = fmtPrice(s.price, s.decimals);
+      const ft = document.getElementById('legend-feed-tag'), dp = document.getElementById('detail-feed-pill');
+      if (s.archived) { ft.textContent = 'Expired Archive'; ft.className = 'text-[10px] px-1.5 py-0.5 rounded bg-[#f59e0b]/20 text-[#f59e0b] font-semibold'; dp.textContent = 'ARCHIVE'; dp.className = 'text-[9px] px-1.5 py-0.5 rounded bg-[#f59e0b]/20 text-[#f59e0b] font-semibold uppercase shrink-0'; }
+      else if (s.isLiveCrypto && s.liveConnected) { ft.textContent = 'Live · Binance'; ft.className = 'text-[10px] px-1.5 py-0.5 rounded bg-[#089981]/20 text-[#089981] font-semibold'; dp.textContent = 'LIVE API'; dp.className = 'text-[9px] px-1.5 py-0.5 rounded bg-[#089981]/20 text-[#089981] font-semibold uppercase shrink-0'; }
+      else if (s.realNseConnected) { ft.textContent = 'Real NSE (15m delayed)'; ft.className = 'text-[10px] px-1.5 py-0.5 rounded bg-[#089981]/20 text-[#089981] font-semibold'; dp.textContent = 'REAL NSE'; dp.className = 'text-[9px] px-1.5 py-0.5 rounded bg-[#089981]/20 text-[#089981] font-semibold uppercase shrink-0'; }
+      else { ft.textContent = 'Demo Mode (Deploy ZIP for Real NSE)'; ft.className = 'text-[10px] px-1.5 py-0.5 rounded bg-[#f59e0b]/20 text-[#f59e0b] font-semibold'; dp.textContent = 'DEMO'; dp.className = 'text-[9px] px-1.5 py-0.5 rounded bg-[#f59e0b]/20 text-[#f59e0b] font-semibold uppercase shrink-0'; }
+      const dIcon = document.getElementById('detail-icon'); dIcon.textContent = s.badgeTxt || s.symbol.slice(0, 2); dIcon.style.background = s.badgeBg || '#3b42a8';
+      document.getElementById('detail-symbol').textContent = s.symbol; document.getElementById('detail-desc').textContent = `${s.name} · ${s.exchange}`;
+      document.getElementById('detail-price').textContent = fmtPrice(s.price, s.decimals);
+      const ce = document.getElementById('detail-change'), up = s.pct >= 0; ce.textContent = `${up ? '+' : ''}${fmtPrice(s.change, s.decimals)} (${up ? '+' : ''}${s.pct.toFixed(2)}%)`; ce.className = `text-xs font-semibold ${up ? 'text-[#089981]' : 'text-[#f23645]'}`;
+      if (state.candles.length) { const l = state.candles[state.candles.length - 1]; document.getElementById('detail-high').textContent = fmtPrice(l.high, s.decimals); document.getElementById('detail-low').textContent = fmtPrice(l.low, s.decimals); }
+      document.getElementById('detail-vol').textContent = s.vol || '—';
+    }
+
+    function renderOptionsModal() {
+      const te = document.getElementById('expiry-tabs');
+      te.innerHTML = BANKNIFTY_EXPIRIES.map(exp => `<button data-exp="${exp.id}" class="exp-tab flex flex-col items-center px-3 py-1.5 rounded-lg border transition ${exp.id === state.selectedExpiryId ? 'bg-white text-gray-950 border-white font-bold' : 'bg-[#1e222d] text-[#d1d4dc] border-[#2a2e39]'}"><span class="text-[10px] ${exp.id === state.selectedExpiryId ? 'text-gray-600' : 'text-[#787b86]'}">${exp.label}</span><span class="text-xs font-mono-num">${exp.day}</span><span class="text-[8px] uppercase mt-0.5 ${exp.archived ? 'text-[#f59e0b]' : 'text-[#089981]'}">${exp.archived ? 'Archive' : 'Active'}</span></button>`).join('');
+      te.querySelectorAll('.exp-tab').forEach(b => b.addEventListener('click', () => { state.selectedExpiryId = b.getAttribute('data-exp'); renderOptionsModal(); }));
+      const exp = BANKNIFTY_EXPIRIES.find(e => e.id === state.selectedExpiryId) || BANKNIFTY_EXPIRIES[8], spot = exp.spot, atm = Math.round(spot / 500) * 500;
+      let html = '', ins = false;
+      for (let off = -6; off <= 6; off++) {
+        const st = atm + off * 500;
+        if (!ins && st > spot) { ins = true; html += `<div class="relative h-0 flex items-center justify-center z-10"><div class="w-full h-px bg-white/60 absolute"></div><span class="relative bg-white text-gray-950 font-bold text-[11px] px-3 py-0.5 rounded-full shadow">BANKNIFTY ${fmtPrice(spot, 2)} (${exp.label})</span></div>`; }
+        const tv = Math.max(45, 420 * Math.exp(-Math.abs(spot - st) / 1600)), cL = +(Math.max(0, spot - st) + tv).toFixed(2), pL = +(Math.max(0, st - spot) + tv).toFixed(2);
+        const cP = +(((hashStr(exp.id + st + 'C') % 340) - 140) / 10).toFixed(2), pP = +(((hashStr(exp.id + st + 'P') % 340) - 170) / 10).toFixed(2);
+        html += `<div class="grid grid-cols-3 items-center"><div data-opt-strike="${st}" data-opt-type="CE" data-opt-ltp="${cL}" data-opt-pct="${cP}" class="opt-cell py-2.5 px-3 flex items-center justify-between ${st < spot ? 'itm-call-row' : ''}"><span class="text-[#d1d4dc] font-sans font-medium">Call ${st.toLocaleString('en-IN')}</span><div class="text-right"><div class="text-white font-semibold">₹${fmtPrice(cL, 2)}</div><div class="text-[10px] ${cP >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}">${cP >= 0 ? '+' : ''}${cP}%</div></div></div><div class="py-2.5 px-3 text-center bg-[#232734] text-white font-bold text-sm border-x border-[#2a2e39]">${st.toLocaleString('en-IN')}</div><div data-opt-strike="${st}" data-opt-type="PE" data-opt-ltp="${pL}" data-opt-pct="${pP}" class="opt-cell py-2.5 px-3 flex items-center justify-between ${st > spot ? 'itm-put-row' : ''}"><div class="text-left"><div class="text-white font-semibold">₹${fmtPrice(pL, 2)}</div><div class="text-[10px] ${pP >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}">${pP >= 0 ? '+' : ''}${pP}%</div></div><span class="text-[#d1d4dc] font-sans font-medium">Put ${st.toLocaleString('en-IN')}</span></div></div>`;
+      }
+      const be = document.getElementById('options-chain-body'); be.innerHTML = html;
+      be.querySelectorAll('.opt-cell').forEach(cell => cell.addEventListener('click', () => {
+        const st = cell.getAttribute('data-opt-strike'), ty = cell.getAttribute('data-opt-type'), ltp = +cell.getAttribute('data-opt-ltp'), pct = +cell.getAttribute('data-opt-pct');
+        document.getElementById('modal-options').classList.add('hidden');
+        selectSymbol({ symbol: `BANKNIFTY ${exp.id} ${st} ${ty}`, name: `BankNifty ${exp.label} ${st} ${ty === 'CE' ? 'Call' : 'Put'} Premium`, exchange: 'NFO', category: 'option', price: ltp, change: +(ltp * pct / (100 + pct)).toFixed(2), pct, vol: '8.4M', decimals: 2, isOption: true, archived: exp.archived, badgeBg: ty === 'CE' ? '#089981' : '#f23645', badgeTxt: ty, archivedEndTs: exp.archived ? Date.parse(`${exp.day} ${exp.label.replace("'", '20')}`) || Date.now() - 86400e3 * 90 : Date.now() });
+      }));
+    }
+
+    async function selectSymbol(symObj) {
+      exitReplay(); state.currentSymbol = symObj; state.pendingPoint = null; setAutoScaleY(true);
+      updateSymbolInspector(); updateDrawCountBadge(); updatePaperPnlUI(); renderRightPanel();
+      if (symObj.isLiveCrypto) {
+        try { const live = await fetchBinanceCandles(symObj.symbol, state.timeframe); symObj.liveConnected = true; symObj.price = live[live.length - 1].close; state.allCandles = live; state.candles = live; state.viewCount = 105; state.viewStart = Math.max(0, live.length - 100); updateSymbolInspector(); renderChart(); return; } catch (e) { symObj.liveConnected = false; }
+      } else if (symObj.yahooSym) {
+        try { const real = await fetchVercelRealNseCandles(symObj, state.timeframe); symObj.realNseConnected = true; const l = real[real.length - 1], pr = real[Math.max(0, real.length - 2)]; symObj.price = l.close; symObj.change = +(l.close - pr.close).toFixed(symObj.decimals || 2); symObj.pct = +((symObj.change / Math.max(1e-9, pr.close)) * 100).toFixed(2); state.allCandles = real; state.candles = real; state.viewCount = Math.min(115, real.length); state.viewStart = Math.max(0, real.length - state.viewCount + 5); updateSymbolInspector(); renderChart(); return; } catch (e) { symObj.realNseConnected = false; }
+      }
+      const gen = generateSyntheticCandles(symObj, state.timeframe, 240);
+      state.allCandles = gen; state.candles = gen; state.viewCount = 115; state.viewStart = Math.max(0, gen.length - 110);
+      updateSymbolInspector(); renderChart();
+    }
+
+    function handleCsvUpload(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const lines = e.target.result.trim().split(/\r?\n/), parsed = [];
+          for (let i = 1; i < lines.length; i++) {
+            const c = lines[i].split(',').map(x => x.trim()); if (c.length < 5) continue;
+            const ts = isNaN(Number(c[0])) ? Date.parse(c[0]) : Number(c[0]), o = +c[1], h = +c[2], l = +c[3], cl = +c[4], v = c[5] ? +c[5] : 100000;
+            if (!isNaN(o) && !isNaN(h) && !isNaN(l) && !isNaN(cl)) parsed.push({ time: isNaN(ts) ? Date.now() - (lines.length - i) * 60000 : ts, open: o, high: h, low: l, close: cl, volume: isNaN(v) ? 100000 : v });
+          }
+          if (parsed.length < 5) { showToast('CSV needs at least 5 rows of Date,Open,High,Low,Close', true); return; }
+          const l = parsed[parsed.length - 1], f = parsed[0], chg = +(l.close - f.open).toFixed(2);
+          state.currentSymbol = { symbol: file.name.replace(/\.csv$/i, '').toUpperCase().slice(0, 22), name: `Imported CSV (${parsed.length} bars)`, exchange: 'CSV', category: 'option', price: l.close, change: chg, pct: +((chg / Math.max(1e-9, f.open)) * 100).toFixed(2), vol: `${parsed.length} bars`, decimals: 2, archived: true, badgeBg: '#2962ff', badgeTxt: 'CS' };
+          state.allCandles = parsed; state.candles = parsed; state.viewCount = Math.min(120, parsed.length); state.viewStart = Math.max(0, parsed.length - state.viewCount);
+          document.getElementById('modal-options').classList.add('hidden'); updateSymbolInspector(); renderChart(); showToast(`Loaded ${parsed.length} candles`);
+        } catch (err) { showToast('Invalid CSV format', true); }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // 7. INTERACTIONS (AXIS DRAG ZOOM + FLYOUTS + BRUSH + REPLAY)
+    // =========================================================================
+    function setAutoScaleY(en) {
+      state.autoScaleY = en;
+      const b = document.getElementById('btn-auto-scale');
+      if (b) { b.classList.toggle('border-[#2962ff]', en); b.classList.toggle('bg-[#2962ff]/25', en); b.classList.toggle('text-[#70a5ff]', en); b.classList.toggle('border-[#2a2e39]', !en); b.classList.toggle('bg-[#1e222d]', !en); b.classList.toggle('text-[#9598a1]', !en); }
+    }
+
+    canvas.addEventListener('mousemove', (e) => {
+      const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      state.mouse = { x, y, inside: true };
+
+      if (state.isScalingY) {
+        const factor = Math.exp((y - state.scaleStartY) * 0.008), mid = (state.scaleStartMinP + state.scaleStartMaxP) / 2, half = Math.max(0.05, ((state.scaleStartMaxP - state.scaleStartMinP) / 2) * factor);
+        state.manualMinP = mid - half; state.manualMaxP = mid + half; renderChart(); return;
+      }
+      if (state.isScalingX) {
+        const factor = Math.exp(-(x - state.scaleStartX) * 0.006);
+        state.viewCount = Math.max(12, Math.min(state.candles.length, Math.round(state.scaleStartViewCount * factor)));
+        state.viewStart = Math.max(0, state.candles.length - state.viewCount + 6); renderChart(); return;
+      }
+      if (state.activeBrushPoints) {
+        state.activeBrushPoints.push(getSnappedPoint(x, y)); renderChart(); return;
+      }
+      if (state.isPanning) {
+        state.viewStart = state.panStartView - (x - state.panStartX) / (layoutMetrics.chartW / state.viewCount);
+        if (!state.autoScaleY) {
+          const pp = (state.panStartMaxP - state.panStartMinP) / Math.max(1, layoutMetrics.mainH);
+          state.manualMinP = state.panStartMinP + (y - state.panStartY) * pp; state.manualMaxP = state.panStartMaxP + (y - state.panStartY) * pp;
+        }
+        renderChart(); return;
+      }
+      const onP = x > layoutMetrics.chartW && y < layoutMetrics.height - layoutMetrics.bottomAxisH;
+      const onT = y >= layoutMetrics.height - layoutMetrics.bottomAxisH && x <= layoutMetrics.chartW;
+      canvas.style.cursor = onP ? 'ns-resize' : (onT ? 'ew-resize' : (state.activeTool === 'arrow' ? 'default' : 'crosshair'));
+      renderChart();
+    });
+
+    canvas.addEventListener('mouseleave', () => { state.mouse.inside = false; if (!state.isScalingY && !state.isScalingX && !state.isPanning) renderChart(); });
+
+    canvas.addEventListener('mousedown', (e) => {
+      document.getElementById('tool-flyout').classList.add('hidden');
+      const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+
+      if (x > layoutMetrics.chartW && y < layoutMetrics.height - layoutMetrics.bottomAxisH) {
+        setAutoScaleY(false); state.isScalingY = true; state.scaleStartY = y; state.scaleStartMinP = layoutMetrics.minP; state.scaleStartMaxP = layoutMetrics.maxP; canvas.style.cursor = 'ns-resize'; return;
+      }
+      if (y >= layoutMetrics.height - layoutMetrics.bottomAxisH && x <= layoutMetrics.chartW) {
+        state.isScalingX = true; state.scaleStartX = x; state.scaleStartViewCount = state.viewCount; canvas.style.cursor = 'ew-resize'; return;
+      }
+      if (['crosshair', 'dot', 'arrow'].includes(state.activeTool)) {
+        state.isPanning = true; state.panStartX = x; state.panStartY = y; state.panStartView = state.viewStart; state.panStartMinP = layoutMetrics.minP; state.panStartMaxP = layoutMetrics.maxP; canvas.style.cursor = 'grabbing'; return;
+      }
+      if (state.activeTool === 'zoombox') { state.zoomBoxStart = { x, idx: xToIndex(x) }; return; }
+      if (state.lockDrawings) { showToast('Drawings are locked (click Lock icon to unlock)'); return; }
+      if (y < layoutMetrics.mainTop || y > layoutMetrics.mainTop + layoutMetrics.mainH) return;
+
+      const pt = getSnappedPoint(x, y), color = DRAW_COLORS[state.drawColorIdx];
+      if (state.activeTool === 'brush' || state.activeTool === 'highlighter') {
+        state.activeBrushPoints = [pt]; return;
+      }
+      if (['hline', 'hray', 'vline', 'pricelabel'].includes(state.activeTool)) {
+        getCurrentDrawings().push({ type: state.activeTool, color, p1: pt }); persistState(); updateDrawCountBadge();
+        if (!state.stayInDrawMode) setActiveTool('crosshair'); renderChart();
+      } else if (state.activeTool === 'text' || state.activeTool === 'callout') {
+        state.pendingNotePoint = pt; document.getElementById('text-note-input').value = '';
+        document.getElementById('modal-text-note').classList.remove('hidden'); document.getElementById('text-note-input').focus();
+      } else {
+        if (!state.pendingPoint) { state.pendingPoint = pt; showDrawHint('Click second point to finish'); }
+        else {
+          getCurrentDrawings().push({ type: state.activeTool, color, p1: state.pendingPoint, p2: pt });
+          state.pendingPoint = null; persistState(); updateDrawCountBadge();
+          if (!state.stayInDrawMode) setActiveTool('crosshair'); renderChart();
+        }
+      }
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (state.activeBrushPoints && state.activeBrushPoints.length > 1) {
+        getCurrentDrawings().push({ type: state.activeTool, color: DRAW_COLORS[state.drawColorIdx], width: state.brushWidth, pts: state.activeBrushPoints });
+        persistState(); updateDrawCountBadge();
+        if (!state.stayInDrawMode) setActiveTool('crosshair');
+      }
+      if (state.zoomBoxStart && state.mouse.inside) {
+        const i1 = Math.max(0, Math.min(state.zoomBoxStart.idx, xToIndex(state.mouse.x)));
+        const i2 = Math.min(state.candles.length - 1, Math.max(state.zoomBoxStart.idx, xToIndex(state.mouse.x)));
+        if (i2 - i1 >= 8) { state.viewStart = i1; state.viewCount = i2 - i1 + 2; }
+        state.zoomBoxStart = null; setActiveTool('crosshair'); renderChart();
+      }
+      state.activeBrushPoints = null; state.isPanning = false; state.isScalingY = false; state.isScalingX = false;
+    });
+
+    canvas.addEventListener('dblclick', (e) => {
+      const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      if (x > layoutMetrics.chartW) { setAutoScaleY(true); renderChart(); showToast('Price scale reset to Auto'); }
+      else if (y >= layoutMetrics.height - layoutMetrics.bottomAxisH) { state.viewCount = 115; state.viewStart = Math.max(0, state.candles.length - 110); renderChart(); }
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, ratio = Math.max(0, Math.min(1, x / Math.max(1, layoutMetrics.chartW)));
+      const oldC = state.viewCount, anchor = state.viewStart + ratio * oldC, newC = Math.max(12, Math.min(state.candles.length, Math.round(oldC * (e.deltaY > 0 ? 1.12 : 0.89))));
+      state.viewCount = newC; state.viewStart = Math.max(0, anchor - ratio * newC); renderChart();
+    }, { passive: false });
+
+    function showDrawHint(m) { const el = document.getElementById('draw-hint'); el.textContent = m; el.classList.remove('hidden'); }
+    function showToast(m, err = false) { const c = document.getElementById('toast-container'), d = document.createElement('div'); d.className = `toast-enter px-3 py-2 rounded-lg text-xs font-medium shadow-xl border ${err ? 'bg-[#2a161a] border-[#f23645]/50 text-[#f23645]' : 'bg-[#1e222d] border-[#2962ff]/50 text-white'}`; d.textContent = m; c.appendChild(d); setTimeout(() => d.remove(), 3000); }
+
+    function startReplay() { if (state.allCandles.length < 30) return; state.replayActive = true; state.replayIndex = Math.floor(state.allCandles.length * 0.65); state.candles = state.allCandles.slice(0, state.replayIndex); state.viewStart = Math.max(0, state.candles.length - state.viewCount + 10); document.getElementById('replay-bar').classList.remove('hidden'); renderChart(); }
+    function stepReplay() { if (!state.replayActive) return; if (state.replayIndex >= state.allCandles.length) { pauseReplay(); return; } state.replayIndex++; state.candles = state.allCandles.slice(0, state.replayIndex); if (state.replayIndex > state.viewStart + state.viewCount - 5) state.viewStart++; renderChart(); }
+    function toggleReplayPlay() { if (state.replayPlaying) pauseReplay(); else { state.replayPlaying = true; clearInterval(state.replayTimer); state.replayTimer = setInterval(stepReplay, parseInt(document.getElementById('replay-speed').value, 10) || 350); document.getElementById('btn-replay-play').innerHTML = '<i data-lucide="pause" class="w-3.5 h-3.5"></i>'; lucide.createIcons(); } }
+    function pauseReplay() { state.replayPlaying = false; clearInterval(state.replayTimer); document.getElementById('btn-replay-play').innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i>'; lucide.createIcons(); }
+    function exitReplay() { pauseReplay(); state.replayActive = false; if (state.allCandles.length) state.candles = state.allCandles; document.getElementById('replay-bar').classList.add('hidden'); }
+
+    function renderIndicatorsModal() {
+      const q = document.getElementById('indicator-search').value.trim().toLowerCase(), list = document.getElementById('indicator-list');
+      list.innerHTML = ALL_INDICATORS_CATALOG.filter(i => !q || i.name.toLowerCase().includes(q) || i.desc.toLowerCase().includes(q)).map(ind => {
+        const act = state.indicators.some(a => a.id === ind.id);
+        return `<div data-ind-id="${ind.id}" class="ind-item flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer transition ${act ? 'bg-[#2962ff]/20 border border-[#2962ff]/40' : 'hover:bg-[#1e222d] border border-transparent'}"><div class="flex items-center gap-2.5"><span class="w-2.5 h-2.5 rounded-full" style="background:${ind.color}"></span><div><div class="text-xs font-semibold text-white">${ind.name}</div><div class="text-[10px] text-[#787b86]">${ind.desc}</div></div></div><span class="text-[11px] font-semibold px-2 py-0.5 rounded ${act ? 'bg-[#089981]/20 text-[#089981]' : 'bg-[#2a2e39] text-[#d1d4dc]'}">${act ? 'Added ✓' : '+ Add'}</span></div>`;
+      }).join('');
+      list.querySelectorAll('.ind-item').forEach(el => el.addEventListener('click', () => {
+        const id = el.getAttribute('data-ind-id');
+        if (state.indicators.some(a => a.id === id)) state.indicators = state.indicators.filter(a => a.id !== id);
+        else { const d = ALL_INDICATORS_CATALOG.find(i => i.id === id); if (d) state.indicators.push(d); }
+        renderIndicatorsModal(); renderActiveIndicatorsStrip(); renderChart();
+      }));
+    }
+
+    function renderGlobalSearchModal() {
+      const q = document.getElementById('global-symbol-input').value.trim().toLowerCase(), seen = new Set(), uniq = [];
+      [...BASE_SYMBOLS, ...FAVOURITE_SYMBOLS, ...TOP_GAINERS, ...TOP_LOSERS].forEach(s => { if (!seen.has(s.symbol)) { seen.add(s.symbol); uniq.push(s); } });
+      const c = document.getElementById('global-search-results');
+      c.innerHTML = uniq.filter(s => !q || s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q)).slice(0, 30).map(s => `<div data-gsym="${s.symbol}" class="gsym-row flex items-center justify-between px-4 py-2.5 hover:bg-[#222634] cursor-pointer"><div class="flex items-center gap-2.5"><div class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-white" style="background:${s.badgeBg || '#2962ff'}">${s.badgeTxt || s.symbol.slice(0, 2)}</div><div><div class="text-xs font-bold text-white">${s.symbol} <span class="text-[10px] font-normal text-[#787b86] ml-1">${s.exchange}</span></div><div class="text-[11px] text-[#9598a1]">${s.name}</div></div></div><div class="text-right font-mono-num"><div class="text-xs text-white">${fmtPrice(s.price, s.decimals)}</div><div class="text-[10px] ${s.pct >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}">${s.pct >= 0 ? '+' : ''}${s.pct.toFixed(2)}%</div></div></div>`).join('');
+      c.querySelectorAll('.gsym-row').forEach(r => r.addEventListener('click', () => { const f = uniq.find(u => u.symbol === r.getAttribute('data-gsym')); if (f) { document.getElementById('modal-search').classList.add('hidden'); selectSymbol(f); } }));
+    }
+
+    function updateAuthUI() {
+      document.getElementById('user-avatar').textContent = state.user ? state.user.email[0].toUpperCase() : 'G';
+      document.getElementById('user-label').textContent = state.user ? state.user.email.split('@')[0] : 'Sign in';
+      document.getElementById('btn-signout').classList.toggle('hidden', !state.user);
+    }
+
+    // Bind Left Sidebar Groups & Flyouts
+    document.querySelectorAll('.tool-btn').forEach(btn => btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const grp = btn.getAttribute('data-group');
+      if (grp) openToolFlyout(grp, btn);
+      else { document.getElementById('tool-flyout').classList.add('hidden'); setActiveTool(btn.getAttribute('data-tool')); }
+    }));
+    document.addEventListener('click', () => document.getElementById('tool-flyout').classList.add('hidden'));
+
+    document.querySelectorAll('.fav-tbtn').forEach(b => b.addEventListener('click', () => setActiveTool(b.getAttribute('data-fav-tool'))));
+    document.getElementById('btn-fav-bar').addEventListener('click', () => document.getElementById('fav-toolbar').classList.toggle('hidden'));
+    document.getElementById('btn-toggle-ind-legend').addEventListener('click', () => {
+      state.indicatorsLegendCollapsed = !state.indicatorsLegendCollapsed;
+      document.getElementById('active-indicators-strip').classList.toggle('hidden', state.indicatorsLegendCollapsed);
+      const btn = document.getElementById('btn-toggle-ind-legend');
+      btn.innerHTML = state.indicatorsLegendCollapsed
+        ? '<i data-lucide="chevron-down" class="w-3 h-3"></i>'
+        : '<i data-lucide="chevron-up" class="w-3 h-3"></i>';
+      lucide.createIcons();
+    });
+    document.getElementById('btn-magnet').addEventListener('click', e => { state.magnetMode = !state.magnetMode; e.currentTarget.classList.toggle('tv-btn-active', state.magnetMode); showToast(state.magnetMode ? 'Magnet Mode ON' : 'Magnet Mode OFF'); });
+    document.getElementById('btn-stay-draw').addEventListener('click', e => { state.stayInDrawMode = !state.stayInDrawMode; e.currentTarget.classList.toggle('tv-btn-active', state.stayInDrawMode); showToast(state.stayInDrawMode ? 'Stay in Drawing Mode ON' : 'Stay in Drawing Mode OFF'); });
+    document.getElementById('btn-lock-drawings').addEventListener('click', e => { state.lockDrawings = !state.lockDrawings; e.currentTarget.classList.toggle('tv-btn-active', state.lockDrawings); showToast(state.lockDrawings ? 'All Drawings Locked' : 'Drawings Unlocked'); });
+    document.getElementById('btn-hide-drawings').addEventListener('click', e => { state.hideDrawings = !state.hideDrawings; e.currentTarget.classList.toggle('tv-btn-active', state.hideDrawings); renderChart(); });
+    document.getElementById('btn-draw-color').addEventListener('click', e => { state.drawColorIdx = (state.drawColorIdx + 1) % DRAW_COLORS.length; e.currentTarget.style.background = DRAW_COLORS[state.drawColorIdx]; });
+    document.querySelectorAll('.bcol-btn').forEach(b => b.addEventListener('click', () => {
+      const c = b.getAttribute('data-bcol');
+      const idx = DRAW_COLORS.indexOf(c);
+      if (idx >= 0) { state.drawColorIdx = idx; document.getElementById('btn-draw-color').style.background = c; }
+    }));
+    document.querySelectorAll('.bw-btn').forEach(b => b.addEventListener('click', () => {
+      state.brushWidth = parseInt(b.getAttribute('data-bw'), 10) || 3;
+      document.querySelectorAll('.bw-btn').forEach(x => { x.classList.toggle('bg-[#2962ff]', x === b); x.classList.toggle('bg-[#2a2e39]', x !== b); });
+    }));
+    document.getElementById('btn-undo-draw').addEventListener('click', () => { const a = getCurrentDrawings(); if (a.length) { a.pop(); persistState(); updateDrawCountBadge(); renderChart(); } });
+    document.getElementById('btn-clear-draw').addEventListener('click', () => { state.drawingsBySymbol[state.currentSymbol.symbol] = []; persistState(); updateDrawCountBadge(); renderChart(); showToast('Cleared all drawings'); });
+
+    // Rightmost Vertical Icon Rail
+    document.querySelectorAll('.rail-btn').forEach(btn => btn.addEventListener('click', () => {
+      const mode = btn.getAttribute('data-rail');
+      document.getElementById('right-sidebar').classList.remove('hidden');
+      state.rightRailMode = mode;
+      if (['watchlist', 'favourites', 'gainers', 'losers'].includes(mode)) state.rightTab = mode;
+      document.querySelectorAll('.rail-btn').forEach(b => { const a = b === btn; b.classList.toggle('bg-[#2a2e39]', a); b.classList.toggle('text-white', a); });
+      document.querySelectorAll('.rtab-btn').forEach(b => { const a = b.getAttribute('data-rtab') === state.rightTab; b.classList.toggle('border-[#2962ff]', a); b.classList.toggle('text-white', a); b.classList.toggle('bg-[#1e222d]/40', a); b.classList.toggle('border-transparent', !a); b.classList.toggle('text-[#9598a1]', !a); });
+      document.getElementById('watchlist-category').classList.toggle('hidden', state.rightTab !== 'watchlist');
+      renderRightPanel(); setTimeout(resizeCanvas, 20);
+    }));
+
+    document.querySelectorAll('.rtab-btn').forEach(btn => btn.addEventListener('click', () => {
+      state.rightTab = btn.getAttribute('data-rtab'); state.rightRailMode = state.rightTab;
+      document.querySelectorAll('.rtab-btn').forEach(b => { const a = b === btn; b.classList.toggle('border-[#2962ff]', a); b.classList.toggle('text-white', a); b.classList.toggle('bg-[#1e222d]/40', a); b.classList.toggle('border-transparent', !a); b.classList.toggle('text-[#9598a1]', !a); });
+      document.getElementById('watchlist-category').classList.toggle('hidden', state.rightTab !== 'watchlist');
+      renderRightPanel();
+    }));
+
+    document.getElementById('btn-wl-add').addEventListener('click', () => { document.getElementById('global-symbol-input').value = ''; renderGlobalSearchModal(); document.getElementById('modal-search').classList.remove('hidden'); document.getElementById('global-symbol-input').focus(); });
+    document.getElementById('btn-wl-flag-filter').addEventListener('click', e => { state.flagFilterOnly = !state.flagFilterOnly; e.currentTarget.classList.toggle('text-[#f23645]', state.flagFilterOnly); e.currentTarget.classList.toggle('bg-[#f23645]/15', state.flagFilterOnly); renderRightPanel(); });
+
+    // Other Controls
+    document.querySelectorAll('.tf-btn').forEach(btn => btn.addEventListener('click', () => { state.timeframe = btn.getAttribute('data-tf'); document.querySelectorAll('.tf-btn').forEach(b => { b.classList.remove('tv-btn-active', 'font-semibold'); b.classList.add('text-[#9598a1]'); }); btn.classList.add('tv-btn-active', 'font-semibold'); btn.classList.remove('text-[#9598a1]'); selectSymbol(state.currentSymbol); if (state.splitOpen) loadSplitSymbol(document.getElementById('split-symbol-select').value); }));
+    document.getElementById('select-chart-type').addEventListener('change', e => { state.chartType = e.target.value; renderChart(); });
+    document.getElementById('btn-paper-buy').addEventListener('click', () => executePaperTrade('BUY'));
+    document.getElementById('btn-paper-sell').addEventListener('click', () => executePaperTrade('SELL'));
+    document.getElementById('btn-paper-pnl').addEventListener('click', () => { state.paperPos = null; state.realizedPnl = 0; updatePaperPnlUI(); renderChart(); showToast('Paper P&L reset'); });
+    document.getElementById('btn-split-view').addEventListener('click', e => { state.splitOpen = !state.splitOpen; e.currentTarget.classList.toggle('tv-btn-active', state.splitOpen); const p = document.getElementById('secondary-pane'); p.classList.toggle('hidden', !state.splitOpen); p.classList.toggle('flex', state.splitOpen); if (state.splitOpen) loadSplitSymbol(document.getElementById('split-symbol-select').value); setTimeout(resizeCanvas, 30); });
+    document.getElementById('btn-close-split').addEventListener('click', () => { state.splitOpen = false; document.getElementById('btn-split-view').classList.remove('tv-btn-active'); document.getElementById('secondary-pane').classList.add('hidden'); document.getElementById('secondary-pane').classList.remove('flex'); setTimeout(resizeCanvas, 30); });
+    document.getElementById('split-symbol-select').addEventListener('change', e => loadSplitSymbol(e.target.value));
+    document.getElementById('btn-zoom-in').addEventListener('click', () => { state.viewCount = Math.max(12, Math.round(state.viewCount * 0.8)); state.viewStart = Math.max(0, state.candles.length - state.viewCount + 5); renderChart(); });
+    document.getElementById('btn-zoom-out').addEventListener('click', () => { state.viewCount = Math.min(state.candles.length, Math.round(state.viewCount * 1.25)); state.viewStart = Math.max(0, state.candles.length - state.viewCount + 5); renderChart(); });
+    document.getElementById('btn-pan-left').addEventListener('click', () => { state.viewStart = Math.max(0, state.viewStart - 15); renderChart(); });
+    document.getElementById('btn-pan-right').addEventListener('click', () => { state.viewStart = Math.min(state.candles.length - state.viewCount + 8, state.viewStart + 15); renderChart(); });
+    document.getElementById('btn-reset-view-float').addEventListener('click', () => { setAutoScaleY(true); state.viewCount = 115; state.viewStart = Math.max(0, state.candles.length - 110); renderChart(); });
+    document.getElementById('btn-auto-scale').addEventListener('click', () => { setAutoScaleY(!state.autoScaleY); renderChart(); });
+    document.getElementById('btn-log-scale').addEventListener('click', e => { state.logScale = !state.logScale; e.currentTarget.classList.toggle('border-[#2962ff]', state.logScale); e.currentTarget.classList.toggle('bg-[#2962ff]/25', state.logScale); e.currentTarget.classList.toggle('text-[#70a5ff]', state.logScale); renderChart(); });
+    document.getElementById('btn-options-chain').addEventListener('click', () => { renderOptionsModal(); document.getElementById('modal-options').classList.remove('hidden'); });
+    document.getElementById('btn-detail-options').addEventListener('click', () => { renderOptionsModal(); document.getElementById('modal-options').classList.remove('hidden'); });
+    document.getElementById('close-options').addEventListener('click', () => document.getElementById('modal-options').classList.add('hidden'));
+    document.getElementById('close-options-x').addEventListener('click', () => document.getElementById('modal-options').classList.add('hidden'));
+    document.getElementById('btn-indicators').addEventListener('click', () => { renderIndicatorsModal(); document.getElementById('modal-indicators').classList.remove('hidden'); });
+    document.getElementById('close-indicators').addEventListener('click', () => document.getElementById('modal-indicators').classList.add('hidden'));
+    document.getElementById('indicator-search').addEventListener('input', renderIndicatorsModal);
+    document.getElementById('btn-add-custom-ma').addEventListener('click', () => { const t = document.getElementById('custom-ma-type').value, p = Math.max(2, Math.min(500, parseInt(document.getElementById('custom-ma-period').value, 10) || 21)), c = document.getElementById('custom-ma-color').value; state.indicators.push({ id: `custom_${t}_${p}_${Date.now()}`, name: `${t.toUpperCase()} ${p}`, type: t, period: p, pane: 'main', color: c }); renderActiveIndicatorsStrip(); renderChart(); showToast(`Added ${t.toUpperCase()} ${p}`); });
+    document.getElementById('btn-symbol-search').addEventListener('click', () => { document.getElementById('global-symbol-input').value = ''; renderGlobalSearchModal(); document.getElementById('modal-search').classList.remove('hidden'); document.getElementById('global-symbol-input').focus(); });
+    document.getElementById('close-search').addEventListener('click', () => document.getElementById('modal-search').classList.add('hidden'));
+    document.getElementById('global-symbol-input').addEventListener('input', renderGlobalSearchModal);
+    document.getElementById('btn-auth').addEventListener('click', () => { document.getElementById('auth-email-input').value = state.user ? state.user.email : ''; document.getElementById('modal-auth').classList.remove('hidden'); });
+    document.getElementById('close-auth').addEventListener('click', () => document.getElementById('modal-auth').classList.add('hidden'));
+    document.getElementById('btn-google-submit').addEventListener('click', () => { const v = document.getElementById('auth-email-input').value.trim() || 'trader@gmail.com'; state.user = { email: v }; persistState(); updateAuthUI(); document.getElementById('modal-auth').classList.add('hidden'); showToast(`Signed in as ${v}`); });
+    document.getElementById('btn-signout').addEventListener('click', () => { state.user = null; persistState(); updateAuthUI(); document.getElementById('modal-auth').classList.add('hidden'); });
+    document.getElementById('btn-cancel-note').addEventListener('click', () => { document.getElementById('modal-text-note').classList.add('hidden'); setActiveTool('crosshair'); });
+    document.getElementById('btn-save-note').addEventListener('click', () => { const t = document.getElementById('text-note-input').value.trim(); if (t && state.pendingNotePoint) { getCurrentDrawings().push({ type: state.activeTool, color: DRAW_COLORS[state.drawColorIdx], p1: state.pendingNotePoint, text: t }); persistState(); updateDrawCountBadge(); renderChart(); } document.getElementById('modal-text-note').classList.add('hidden'); if (!state.stayInDrawMode) setActiveTool('crosshair'); });
+    document.getElementById('sidebar-search').addEventListener('input', renderRightPanel);
+    document.getElementById('watchlist-category').addEventListener('change', renderRightPanel);
+    document.getElementById('btn-toggle-sidebar').addEventListener('click', () => { document.getElementById('right-sidebar').classList.toggle('hidden'); setTimeout(resizeCanvas, 20); });
+    document.getElementById('btn-live-toggle').addEventListener('click', () => { state.liveEnabled = !state.liveEnabled; document.getElementById('live-dot').classList.toggle('bg-[#089981]', state.liveEnabled); document.getElementById('live-dot').classList.toggle('pulse-dot', state.liveEnabled); document.getElementById('live-dot').classList.toggle('bg-[#787b86]', !state.liveEnabled); document.getElementById('live-label').textContent = state.liveEnabled ? 'LIVE' : 'PAUSED'; });
+    document.getElementById('btn-replay').addEventListener('click', startReplay);
+    document.getElementById('btn-replay-play').addEventListener('click', toggleReplayPlay);
+    document.getElementById('btn-replay-step').addEventListener('click', stepReplay);
+    document.getElementById('btn-replay-exit').addEventListener('click', () => { exitReplay(); renderChart(); });
+    document.getElementById('btn-import-csv').addEventListener('click', () => document.getElementById('csv-file-input').click());
+    document.getElementById('btn-modal-import-csv').addEventListener('click', () => document.getElementById('csv-file-input').click());
+    document.getElementById('csv-file-input').addEventListener('change', e => { if (e.target.files && e.target.files[0]) handleCsvUpload(e.target.files[0]); e.target.value = ''; });
+    document.querySelectorAll('.zoom-preset').forEach(b => b.addEventListener('click', () => { state.viewCount = Math.min(state.candles.length, parseInt(b.getAttribute('data-zoom'), 10)); state.viewStart = Math.max(0, state.candles.length - state.viewCount + 5); renderChart(); }));
+    document.getElementById('btn-reset-view').addEventListener('click', () => { setAutoScaleY(true); state.viewCount = state.candles.length; state.viewStart = 0; renderChart(); });
+    window.addEventListener('keydown', e => { if (e.key === 'Escape') { setActiveTool('crosshair'); document.getElementById('tool-flyout').classList.add('hidden'); ['modal-options', 'modal-indicators', 'modal-search', 'modal-auth', 'modal-text-note'].forEach(id => document.getElementById(id).classList.add('hidden')); } });
+
+    function updateClock() { document.getElementById('live-clock').textContent = `${new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour12: false })} UTC+5:30`; }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('load', () => {
+      lucide.createIcons(); loadSavedState(); updateAuthUI(); renderActiveIndicatorsStrip(); renderRightPanel();
+      selectSymbol(state.currentSymbol); resizeCanvas(); updateClock();
+      setInterval(updateClock, 1000); setInterval(tickSimulatedMarket, 1600);
+      pollLiveCryptoPrices(); setInterval(pollLiveCryptoPrices, 5000);
+    });
+  </script>
+</body>
+</html>
